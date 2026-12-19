@@ -363,6 +363,7 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--sky
 .dp .mrz{position:relative!important;left:auto;right:auto;bottom:auto;margin:12px -22px 0;padding:10px 22px 26px;background:#f7f5ef;border-top:1px solid #d8d2c2;font:600 12.5px/1.6 "JetBrains Mono",monospace;color:#20262a;letter-spacing:.1em}
 .dp .pgn{z-index:1}
 #cap,#skipAnim,.sc .ann{z-index:5}
+.ifez{display:flex;gap:4px;align-items:center;margin:0 0 8px;flex-wrap:wrap}.ifez button{font:600 11px Inter,sans-serif;color:#cfe2ff;background:#ffffff10;border:1px solid #ffffff22;border-radius:999px;padding:4px 10px;cursor:pointer}.ifez button[aria-pressed="true"]{background:#8fc1ff;color:#071a33;border-color:#8fc1ff}.ifez i{flex:1}.ifez [data-zz]{width:26px;padding:4px 0;font-size:13px}
 </style>
 </head>
 <body><canvas id="bgc" aria-hidden="true"></canvas>
@@ -498,6 +499,7 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--sky
     <div class="seat">
       <div class="ife">
         <div class="ifeh"><span id="ifeT">Mapa del vuelo</span><span id="ifeC"></span></div>
+        <div class="ifez" id="ifez" role="group" aria-label="Zoom del mapa"><button type="button" data-z="0" aria-pressed="true">Ruta</button><button type="button" data-z="1" aria-pressed="false">Avión</button><button type="button" data-z="2" aria-pressed="false">Global</button><i></i><button type="button" data-zz="1" aria-label="Acercar">+</button><button type="button" data-zz="-1" aria-label="Alejar">−</button></div>
         <div class="ifem"><canvas id="g2" aria-label="Mapa del vuelo en la pantalla del asiento"></canvas></div>
         <div class="ifeb" id="ifeB"></div>
         <div class="ifep"><span id="ifeO">MAD</span><div class="ifel"><i id="ifeI"></i><b id="ifeP"></b></div><span id="ifeD">BER</span></div>
@@ -653,20 +655,24 @@ function drawGlobe(cv,c,o,d,t,op){op=op||{};const w=cv.clientWidth,h=cv.clientHe
   g=x.createRadialGradient(cx-r*.35,cy-r*.4,r*.1,cx,cy,r);g.addColorStop(0,op.mono?"#14365f":"#3f88db");g.addColorStop(1,op.mono?"#071a33":"#0f2f5c");x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
   const now=new Date(),doy=(now-new Date(now.getFullYear(),0,0))/864e5,dec=23.44*Math.sin(2*Math.PI*(doy-81)/365)*R,sl0=-((now.getUTCHours()+now.getUTCMinutes()/60)-12)*15*R,SX=Math.cos(dec)*Math.cos(sl0),SY=Math.cos(dec)*Math.sin(sl0),SZ=Math.sin(dec);
   const dense=r>170,fine=(op.k||.42)>1,sl=Math.sin(c.lat*R),cl=Math.cos(c.lat*R),so=Math.sin(c.lon*R),co=Math.cos(c.lon*R),ds=(fine||dense)?Math.max(1.6,r/115):Math.max(1.6,r/95);
-  const sv=rot(dec/R,sl0/R,c),real=GL.draw(x,w,h,dp,cx,cy,r,c,sv,op);
+  const sv=rot(dec/R,sl0/R,c),real=GL.draw(x,w,h,dp,cx,cy,r,c,sv,op);if(op.cities)op.skip=pool().map(q=>[q[3],q[4]]).concat(o?[[o[2],o[3]]]:[]);if(op.cities){op.avoid=[];x.font="700 11px Inter,sans-serif";for(const q of pool()){if(op.inset&&q[3]<31)continue;const v=rot(q[3],q[4],c);if(v[2]<=0)continue;const px=cx+v[0]*r,py=cy-v[1]*r;op.avoid.push([px-6,py-9,px+10+x.measureText(q[1]).width,py+9])}}const vm=real?vmDraw(x,w,h,cx,cy,r,c,op):0;
+  const IN=op.inset;if(IN){const[bx,by,bw,bh]=IN.box;x.save();x.beginPath();x.roundRect(bx,by,bw,bh,8);x.clip();vmDraw(x,w,h,bx+bw/2,by+bh/2,r*IN.s,IN.c,Object.assign({},op,{force:1,avoid:[[0,0,bx-1,h],[0,0,w,by-1]]}));x.restore();x.strokeStyle=op.mono?"#9cc4ee88":"#5f547099";x.lineWidth=1.2;x.beginPath();x.roundRect(bx,by,bw,bh,8);x.stroke();
+    x.font="600 10px Inter,sans-serif";x.fillStyle=op.mono?"#d9e8ff":"#2e3a46";x.fillText("Canarias",bx+7,by+13)}
+  // screen position of a point; Canary Islands go to the inset when there is one
+  const pj=(la,lo)=>{if(IN&&la<31){const[bx,by,bw,bh]=IN.box,v=rot(la,lo,IN.c);return[bx+bw/2+v[0]*r*IN.s,by+bh/2-v[1]*r*IN.s,v[2]]}const v=rot(la,lo,c);return[cx+v[0]*r,cy-v[1]*r,v[2]]};if(op.cities)c.pos=[];
   if(!real){  for(const p of (fine||dense)?PTS1:PTS){const X=-p[0]*so+p[1]*co,Yr=p[0]*co+p[1]*so,Z=cl*Yr+sl*p[2];if(Z<=0)continue;const Y=cl*p[2]-sl*Yr,sx=cx+X*r,sy=cy-Y*r;if(fine&&(sx<-5||sy<-5||sx>w+5||sy>h+5))continue;
     const L=p[0]*SX+p[1]*SY+p[2]*SZ,day=L>.12?1:L<-.12?0:(L+.12)/.24;x.globalAlpha=(.35+.65*Z)*(.45+.55*day);x.fillStyle=op.mono?"#6fb6f0":day<.35?NPAL[p[3]]:PAL[p[3]];const s=ds*(.6+.4*Z);x.fillRect(sx-s/2,sy-s/2,s,s)}
   {const sv=rot(dec/R,sl0/R,c),dx=sv[0],dy=-sv[1],m=Math.hypot(dx,dy)||1;const gg=x.createLinearGradient(cx+dx/m*r,cy+dy/m*r,cx-dx/m*r,cy-dy/m*r),k0=Math.max(0,Math.min(1,.5+sv[2]*.5));gg.addColorStop(0,"#00000000");gg.addColorStop(Math.max(0,k0-.08),"#00000000");gg.addColorStop(Math.min(1,k0+.1),"#02081480");gg.addColorStop(1,"#02081499");x.globalAlpha=1;x.fillStyle=gg;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}}
   x.globalAlpha=1;g=x.createRadialGradient(cx-r*.4,cy-r*.45,0,cx-r*.4,cy-r*.45,r*1.1);g.addColorStop(0,real?"#ffffff14":"#ffffff38");g.addColorStop(.5,"#ffffff00");g.addColorStop(1,"#00000050");x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
-  if(op.cities){for(const q of pool()){const v=rot(q[3],q[4],c);if(v[2]<=.05)continue;const px=cx+v[0]*r,py=cy-v[1]*r,hi=q[0]==op.hi;
-      x.globalAlpha=hi?1:.35+.5*v[2];x.fillStyle=hi?"#ff6a4d":"#ffffff";x.beginPath();x.arc(px,py,hi?6:2.6,0,7);x.fill();
+  if(op.cities){for(const q of pool()){const[px,py,vz]=pj(q[3],q[4]);if(vz<=.05)continue;const hi=q[0]==op.hi;c.pos.push([q,px,py]);
+      x.globalAlpha=hi?1:vm>.5?1:.35+.5*vz;x.fillStyle=hi?"#ff6a4d":vm>.5?"#0c1726":"#ffffff";x.beginPath();x.arc(px,py,hi?6:vm>.5?4:2.6,0,7);x.fill();if(vm>.5&&!hi){x.strokeStyle="#fff";x.lineWidth=1.5;x.stroke();x.font="700 11px Inter,sans-serif";x.lineWidth=3;x.strokeStyle="#ffffffd8";x.strokeText(q[1],px+7,py+4);x.fillStyle="#0c1726";x.fillText(q[1],px+7,py+4)}
       if(hi){x.strokeStyle="#ff6a4d";x.lineWidth=2;x.beginPath();x.arc(px,py,12+4*Math.sin(performance.now()/150),0,7);x.stroke();if(op.ret){x.font="700 18px 'Barlow Condensed',Inter,sans-serif";const lb=q[1];const tw=x.measureText(lb).width;x.fillStyle="#0c1726e0";x.fillRect(px+12,py-26,tw+12,24);x.fillStyle="#fff";x.fillText(lb,px+18,py-8)}}}x.globalAlpha=1}
   if(op.ret){x.strokeStyle="#ffffffaa";x.lineWidth=1.5;x.beginPath();x.arc(cx,cy,16,0,7);x.stroke();for(const a of[0,1,2,3]){const ang=a*Math.PI/2;x.beginPath();x.moveTo(cx+Math.cos(ang)*20,cy+Math.sin(ang)*20);x.lineTo(cx+Math.cos(ang)*30,cy+Math.sin(ang)*30);x.stroke()}}
   if(!o||!d)return;const N=140,pts=[],alt=op.cities?Math.min(.22,km(o[2],o[3],d[3],d[4])/6371*.16):0;for(let k=0;k<=N;k++){const q=gc(o[2],o[3],d[3],d[4],k/N),v=rot(q[0],q[1],c),e=1+alt*Math.sin(Math.PI*k/N),X=v[0]*e,Y=v[1]*e;pts.push([cx+X*r,cy-Y*r,(v[2]>0||X*X+Y*Y>1)?1:-1])}
-  const lim=op.draw==null?N:Math.round(op.draw*N);
+  const lim=op.draw==null?N:Math.round(op.draw*N);if(op.inset&&(o[2]<31||d[3]<31)){const a=pj(o[2],o[3]),b=pj(d[3],d[4]),f=op.draw==null?1:op.draw;x.strokeStyle="#ffffffcc";x.lineWidth=2.5;x.setLineDash([3,6]);x.lineCap="round";x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);x.stroke();x.setLineDash([]);pts.length=0;for(let k=0;k<=N;k++)pts.push([a[0]+(b[0]-a[0])*k/N,a[1]+(b[1]-a[1])*k/N,1])}
   const seg=(a,b,col,wd,dash)=>{x.strokeStyle=col;x.lineWidth=wd;x.lineCap="round";x.setLineDash(dash);x.beginPath();let on=false;for(let k=a;k<=b;k++){const p=pts[k];if(p[2]>0){on?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);on=true}else on=false}x.stroke();x.setLineDash([])};
   seg(0,lim,"#ffffffcc",2.5,[3,6]);const k=t==null?-1:Math.round(Math.min(1,t)*N);if(k>0)seg(0,k,"#ff6a4d",4,[]);
-  for(const [la,lo,lab,hot] of [[o[2],o[3],o[0],0],[d[3],d[4],d[0],1]]){const v=rot(la,lo,c);if(v[2]<=0)continue;const px=cx+v[0]*r,py=cy-v[1]*r;
+  for(const [la,lo,lab,hot] of [[o[2],o[3],o[0],0],[d[3],d[4],d[0],1]]){const[px,py,vz]=pj(la,lo);if(vz<=0)continue;
     const gg=x.createRadialGradient(px,py,0,px,py,16);gg.addColorStop(0,hot?"#ff8a6b99":"#ffffff88");gg.addColorStop(1,"#ffffff00");x.fillStyle=gg;x.beginPath();x.arc(px,py,16,0,7);x.fill();
     x.fillStyle="#fff";x.beginPath();x.arc(px,py,5,0,7);x.fill();x.strokeStyle=hot?"#ff6a4d":"#0c1726";x.lineWidth=2;x.stroke();
     if(op.labels!==false)pill(x,px,py,lab,op.mono?13:15,false,hot)}
@@ -678,6 +684,46 @@ function centerFor(o,d,t){const q=gc(o[2],o[3],d[3],d[4],t);return{lat:Math.max(
 const ease=t=>1-(1-t)**3,io=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 const nearest=c=>{let b=null,bd=9;for(const q of pool()){const v=rot(q[3],q[4],c);const dd=Math.hypot(v[0],v[1])+(v[2]<0?5:0);if(dd<bd){bd=dd;b=q}}return b};
 const wrap=l=>((l+180)%360+360)%360-180;
+// ---------- detailed vector map (Natural Earth): coasts, borders, regions, rivers, cities ----------
+// Loaded lazily from mapa.json; drawn over the globe once the view is zoomed in enough for the
+// satellite texture to turn blurry, so short flights and Spain read like a real road-atlas map.
+const VM={st:0,L:null};
+function vmLoad(){if(VM.st)return;VM.st=1;fetch("mapa.json?v=1").then(r=>r.json()).then(D=>{const L={};
+  const dec=(a)=>{const n=a.length/2,P=new Float32Array(n*3);let la=0,lo=0,sx=0,sy=0,sz=0;for(let i=0;i<n;i++){la+=a[2*i];lo+=a[2*i+1];const A=la/100*R,O=lo/100*R,c=Math.cos(A),x=c*Math.cos(O),y=c*Math.sin(O),z=Math.sin(A);P[3*i]=x;P[3*i+1]=y;P[3*i+2]=z;sx+=x;sy+=y;sz+=z}
+    const m=Math.hypot(sx,sy,sz)||1,cx=sx/m,cy=sy/m,cz=sz/m;let mn=1;for(let i=0;i<n;i++){const d=P[3*i]*cx+P[3*i+1]*cy+P[3*i+2]*cz;if(d<mn)mn=d}return{P,n,c:[cx,cy,cz],a:Math.acos(Math.max(-1,Math.min(1,mn)))}};
+  for(const k of["bordG","coastG","coastE","bordE","provES","ccaaES","riversE"])L[k]=(D[k]||[]).map(dec);
+  for(const k of["landE","landG","lakesE"])L[k]=(D[k]||[]).map(p=>Array.isArray(p[0])?p.map(dec):[dec(p)]);
+  L.cities=(D.cities||[]).map(q=>{const A=q[1]*R,O=q[2]*R,c=Math.cos(A);return[q[0],c*Math.cos(O),c*Math.sin(O),Math.sin(A),q[3]]});
+  VM.L=L;VM.st=2}).catch(()=>{VM.st=3})}
+const VMS={light:{sea:"#a9d9ec",land:"#e3ecd3",land2:"#d5e6c4",coast:"#6fa9c2",bord:"#5f5470",ccaa:"#9a8fb0",prov:"#c3b9d0",river:"#86c6de",lake:"#a9d9ec",txt:"#2e3a46",halo:"#ffffffd8",big:"#18232e"},
+  dark:{sea:"#0b2341",land:"#17395d",land2:"#1b4168",coast:"#5ea7df",bord:"#9cc4ee",ccaa:"#5d86b3",prov:"#355b83",river:"#2d6aa3",lake:"#0b2341",txt:"#d9e8ff",halo:"#061428d0",big:"#ffffff"}};
+// returns how strongly the detailed map is shown (0..1) so callers can tone down other layers
+function vmDraw(x,w,h,cx,cy,r,c,op){const ppd=r*R;vmLoad();if((ppd<4.5&&!op.force)||VM.st!=2)return 0;const L=VM.L,S2=op.mono?VMS.dark:VMS.light;
+  const fade=op.force?1:Math.max(0,Math.min(1,(ppd-4.5)/7)),sl=Math.sin(c.lat*R),cl=Math.cos(c.lat*R),so=Math.sin(c.lon*R),co=Math.cos(c.lon*R);
+  const V=[cl*co,cl*so,sl],view=Math.min(Math.PI/2,Math.hypot(w,h)/2/r*1.15+.02);
+  const vis=o=>o.c[0]*V[0]+o.c[1]*V[1]+o.c[2]*V[2]>Math.cos(Math.min(Math.PI,view+o.a));
+  // strokes break where the line goes behind the globe; fills pin hidden points to the rim so shapes stay closed
+  const path=(o,close)=>{const P=o.P;let on=false;for(let i=0;i<o.n;i++){const p0=P[3*i],p1=P[3*i+1],p2=P[3*i+2];let X=-p0*so+p1*co;const Yr=p0*co+p1*so,Z=cl*Yr+sl*p2;let Y=cl*p2-sl*Yr;
+      if(Z<0){if(!close){on=false;continue}const m=Math.hypot(X,Y)||1;X/=m;Y/=m}const sx=cx+X*r,sy=cy-Y*r;on?x.lineTo(sx,sy):x.moveTo(sx,sy);on=true}if(close)x.closePath()};
+  const stroke=(arr,col,wd,dash)=>{x.strokeStyle=col;x.lineWidth=wd;x.setLineDash(dash||[]);x.beginPath();for(const o of arr)if(vis(o))path(o,false);x.stroke();x.setLineDash([])};
+  const fill=(arr,col)=>{x.fillStyle=col;x.beginPath();for(const poly of arr){if(!vis(poly[0]))continue;for(const o of poly)path(o,true)}x.fill("evenodd")};
+  x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();x.globalAlpha=fade*(op.mono?.94:.96);x.lineJoin="round";x.lineCap="round";
+  x.fillStyle=S2.sea;x.fillRect(0,0,w,h);
+  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,S2.land);g.addColorStop(1,S2.land2);fill(L.landG,g);fill(L.landE,g);fill(L.lakesE,S2.lake);
+  const z=Math.min(2.2,.6+ppd/40);
+  if(ppd>9)stroke(L.riversE,S2.river,Math.max(.6,z*.7));
+  if(ppd>14)stroke(L.provES,S2.prov,Math.max(.5,z*.55),[2,3]);
+  if(ppd>6)stroke(L.ccaaES,S2.ccaa,Math.max(.6,z*.7),[5,3]);
+  stroke(L.coastG,S2.coast,Math.max(.7,z*.8));stroke(L.coastE,S2.coast,Math.max(.7,z*.8));
+  stroke(L.bordG,S2.bord,Math.max(.8,z),[6,3,1.5,3]);stroke(L.bordE,S2.bord,Math.max(.8,z),[6,3,1.5,3]);
+  // city labels: bigger cities first, more of them as the map zooms in, no overlaps
+  const lim=ppd<7?0:ppd<12?1:ppd<22?2:ppd<40?3:4,taken=op.avoid?op.avoid.slice():[];x.textBaseline="middle";
+  const sk=(op.skip||[]).map(a=>{const A=a[0]*R,O=a[1]*R,cc=Math.cos(A);return[cc*Math.cos(O),cc*Math.sin(O),Math.sin(A)]}),near=q=>sk.some(s=>s[0]*q[1]+s[1]*q[2]+s[2]*q[3]>.99998);
+  for(const q of L.cities){if(q[4]>lim||near(q))continue;const X=-q[1]*so+q[2]*co,Yr=q[1]*co+q[2]*so,Z=cl*Yr+sl*q[3];if(Z<=.05)continue;const px=cx+X*r,py=cy-(cl*q[3]-sl*Yr)*r;if(px<-40||py<-20||px>w+40||py>h+20)continue;
+    const fs=q[4]<=1?13:q[4]==2?12:11;x.font=`${q[4]<=1?600:500} ${fs}px Inter,sans-serif`;const tw=x.measureText(q[0]).width,bx=[px+5,py-fs*.7,px+9+tw,py+fs*.7];
+    if(bx[2]>w-2||bx[1]<2||bx[3]>h-2)continue;if(taken.some(b=>!(bx[2]<b[0]||bx[0]>b[2]||bx[3]<b[1]||bx[1]>b[3])))continue;taken.push(bx);
+    x.fillStyle=S2.txt;x.beginPath();x.arc(px,py,q[4]<=1?2.6:2,0,7);x.fill();x.lineWidth=3;x.strokeStyle=S2.halo;x.strokeText(q[0],px+7,py);x.fillStyle=q[4]<=1?S2.big:S2.txt;x.fillText(q[0],px+7,py)}
+  x.restore();x.globalAlpha=1;return fade}
 // ---------- audio: synthesised jet engine + cabin ----------
 let AC=null,MS=null,JET=null,VOL=.7;
 function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();MS=AC.createGain();MS.gain.value=VOL;MS.connect(AC.destination)}AC.resume()}catch(e){}}
@@ -862,22 +908,28 @@ function renderSetup(){
   $("hdrInfo").textContent=LOG.length?`${LOG.length} ${LOG.length==1?"sello":"sellos"} en tu pasaporte`:"";
   renderPassport()}
 let routeT=1;
-function pick(q){G.spin=false;G.vlon=G.vlat=0;S.dst=q[0];save();const t0=performance.now(),l0=G.lon,a0=G.lat,c=S.scope=="nac"?centerFor(ori(),q,.5):{lat:Math.max(-30,Math.min(45,q[3]*.8)),lon:q[4]},l1=l0+((c.lon-l0+540)%360-180),a1=S.scope=="nac"?c.lat:c.lat;
+function pick(q){G.spin=false;G.vlon=G.vlat=0;S.dst=q[0];save();if(S.scope=="nac"){ROU=null;SP=null;routeT=0;renderSetup();chime(1);$("hint").textContent=`Destino: ${q[1]}. Toca otro aeropuerto del mapa o pulsa «Girar» para cambiarlo.`;return}const t0=performance.now(),l0=G.lon,a0=G.lat,c=S.scope=="nac"?centerFor(ori(),q,.5):{lat:Math.max(-30,Math.min(45,q[3]*.8)),lon:q[4]},l1=l0+((c.lon-l0+540)%360-180),a1=S.scope=="nac"?c.lat:c.lat;
   SP={t0,dur:900,l0,l1,a0,a1,done(){routeT=0;renderSetup()}};chime(1);$("hint").textContent=`Destino: ${q[1]}. Puedes volver a girar el globo.`}
-function spin(){audio();whoosh();G.lon=wrap(G.lon);SP=null;G.vlon=(Math.random()<.5?-1:1)*(.22+Math.random()*.25);G.vlat=(Math.random()-.5)*.02;G.spin=true;routeT=1}
+const NAC={c:{lat:39.9,lon:-3.4},ins:{lat:28.45,lon:-15.6}};let ROU=null;
+function spin(){if(S.scope=="nac"){audio();whoosh();SP=null;G.spin=true;ROU={t:0,iv:55};routeT=1;return}audio();whoosh();G.lon=wrap(G.lon);SP=null;G.vlon=(Math.random()<.5?-1:1)*(.22+Math.random()*.25);G.vlat=(Math.random()-.5)*.02;G.spin=true;routeT=1}
 $("spin").onclick=spin;
 $("scopeChips").onclick=e=>{const b=e.target.closest(".chip");if(!b||S.scope==b.dataset.v)return;S.scope=b.dataset.v;fixDst();save();routeT=0;audio();whoosh();const c=centerFor(ori(),dst(),.5);SP={t0:performance.now(),dur:1100,l0:G.lon,l1:G.lon+((c.lon-G.lon+540)%360-180),a0:G.lat,a1:c.lat,done(){}};renderSetup()};
 {const cv=$("g1");let lx=0,ly=0,lt=0,moved=0;
   cv.onpointerdown=e=>{audio();G.drag=true;G.spin=false;SP=null;lx=e.clientX;ly=e.clientY;lt=performance.now();moved=0;G.vlon=G.vlat=0;try{cv.setPointerCapture(e.pointerId)}catch(x){}};
-  cv.onpointermove=e=>{if(!G.drag)return;const r=Math.min(cv.clientWidth,cv.clientHeight)*G.k,k=57.3/r,now=performance.now(),dt=Math.max(1,now-lt),dx=e.clientX-lx,dy=e.clientY-ly;moved+=Math.abs(dx)+Math.abs(dy);
+  cv.onpointermove=e=>{if(!G.drag)return;if(S.scope=="nac"){moved+=Math.abs(e.clientX-lx)+Math.abs(e.clientY-ly);lx=e.clientX;ly=e.clientY;return}const r=Math.min(cv.clientWidth,cv.clientHeight)*G.k,k=57.3/r,now=performance.now(),dt=Math.max(1,now-lt),dx=e.clientX-lx,dy=e.clientY-ly;moved+=Math.abs(dx)+Math.abs(dy);
     G.lon-=dx*k;G.lat=Math.max(-60,Math.min(70,G.lat+dy*k));G.vlon=.7*G.vlon+.3*(-dx*k/dt);G.vlat=.7*G.vlat+.3*(dy*k/dt);lx=e.clientX;ly=e.clientY;lt=now};
-  const up=()=>{if(!G.drag)return;G.drag=false;if(performance.now()-lt>120){G.vlon*=.2}if(Math.abs(G.vlon)>.02){G.spin=true;whoosh()}else if(moved>8){const q=nearest(G);if(q)pick(q)}};
+  const tapPick=e=>{const b=cv.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let best=null,bd=S.scope=="nac"?26:18;for(const[q,px,py]of G.pos||[]){const dd=Math.hypot(px-mx,py-my);if(dd<bd){bd=dd;best=q}}return best};
+  const up=e=>{if(!G.drag)return;if(moved<8&&e&&e.clientX!=null){const q=tapPick(e);if(q){G.drag=false;G.vlon=G.vlat=0;pick(q);return}}if(S.scope=="nac"){G.drag=false;return}G.drag=false;if(performance.now()-lt>120){G.vlon*=.2}if(Math.abs(G.vlon)>.02){G.spin=true;whoosh()}else if(moved>8){const q=nearest(G);if(q)pick(q)}};
   cv.onpointerup=up;cv.onpointercancel=up}
-function setupFrame(ts,dt){const cv=$("g1");
+function setupFrame(ts,dt){const cv=$("g1");const nac=S.scope=="nac";
+  if(nac){SP=null;if(G.spin&&ROU){ROU.t+=dt;if(ROU.t>=ROU.iv){ROU.t=0;ROU.iv*=1.13;const P=pool().filter(q=>q!==G.near);const q=P[Math.floor(Math.random()*P.length)];G.near=q;showDest(q,true);tick1();if(ROU.iv>520){pick(q)}}}
+    G.lon+=(((NAC.c.lon-G.lon+540)%360)-180)*Math.min(1,dt/500);G.lat+=(NAC.c.lat-G.lat)*Math.min(1,dt/500);const w=cv.clientWidth,h=cv.clientHeight,kt=Math.min(9,Math.max(3,.92/(14.5*R)*(w/Math.min(w,h))));G.k+=(kt-G.k)*Math.min(1,dt/400);
+    if(routeT<1)routeT=Math.min(1,routeT+dt/1200);const live=G.spin;{const b=$("spin");if(b&&b.textContent!="Sortear destino")b.textContent="Sortear destino"}
+    drawGlobe(cv,G,live?null:ori(),live?null:dst(),null,{k:G.k,cities:true,hi:live?(G.near||{})[0]:S.dst,draw:io(routeT),inset:{c:NAC.ins,s:.62,box:[8,h-Math.min(h*.3,110)-8,Math.min(w*.46,190),Math.min(h*.3,110)]}});return}
   if(SP){const p=Math.max(0,Math.min(1,(ts-SP.t0)/SP.dur)),e=ease(p);G.lon=SP.l0+(SP.l1-SP.l0)*e;G.lat=SP.a0+(SP.a1-SP.a0)*e;if(p>=1){const s=SP;SP=null;s.done()}}
   else if(G.spin){G.lon+=G.vlon*dt;G.lat=Math.max(-50,Math.min(65,G.lat+G.vlat*dt));G.lat+=(30-G.lat)*.002*dt/16;const f=Math.exp(-dt/1100);G.vlon*=f;G.vlat*=f;if(Math.abs(G.vlon)<.006){const q=nearest(G);pick(q)}}
   else if(!G.drag){const c0=S.scope=="nac"?(q=>({lat:q[0],lon:q[1]}))(gc(ori()[2],ori()[3],dst()[3],dst()[4],.5)):centerFor(ori(),dst(),.5),tl=c0.lon+(RM?0:(S.scope=="nac"?3:16)*Math.sin(ts/11000)),ta=c0.lat+(RM?0:(S.scope=="nac"?1.5:5)*Math.sin(ts/15000));G.lon+=(((tl-G.lon+540)%360)-180)*Math.min(1,dt/2600);G.lat+=(ta-G.lat)*Math.min(1,dt/2600)}
-  const live=G.spin||G.drag,kt=S.scope=="nac"&&!live?Math.max(1.05,Math.min(1.9,2600/Math.max(1,km(ori()[2],ori()[3],dst()[3],dst()[4]))*.42)):.42;G.k+=(kt-G.k)*Math.min(1,dt/350);if(live){const q=nearest(G);if(q&&q!==G.near){G.near=q;showDest(q,true);if(G.spin)tick1()}}
+  {const b=$("spin");if(b&&b.textContent!="Girar el mundo")b.textContent="Girar el mundo"}const live=G.spin||G.drag,kt=S.scope=="nac"&&!live?Math.max(1.05,Math.min(1.9,2600/Math.max(1,km(ori()[2],ori()[3],dst()[3],dst()[4]))*.42)):.42;G.k+=(kt-G.k)*Math.min(1,dt/350);if(live){const q=nearest(G);if(q&&q!==G.near){G.near=q;showDest(q,true);if(G.spin)tick1()}}
   if(routeT<1)routeT=Math.min(1,routeT+dt/1200);
   drawGlobe(cv,G,live||SP?null:ori(),live||SP?null:dst(),null,{k:G.k,cities:true,hi:live?(G.near||{})[0]:S.dst,ret:live,draw:io(routeT)})}
 $("origin").innerHTML=ORI.map(o=>`<option value="${o[0]}">${o[1]} (${o[0]})</option>`).join("");
@@ -1335,7 +1387,11 @@ const mmss=ms=>{ms=Math.max(0,Math.ceil(ms/1e3));const h=Math.floor(ms/3600),m=M
 let wl=null;const wake=async()=>{try{wl=await navigator.wakeLock.request("screen")}catch(e){}};
 const posAt=F=>{const T=tot(F),t=Math.min(1,el(F)/6e4/T),o=O(F.o),d=D(F.d);return[t,gc(o[2],o[3],d[3],d[4],t)]};
 const utcH=()=>{const n=new Date();return n.getUTCHours()+n.getUTCMinutes()/60};
-let IZ=0;$("g2").parentElement.onclick=()=>{IZ=(IZ+1)%3;$("ifeT").textContent=["Mapa del vuelo","Vista cercana","Vista global"][IZ]};
+let IZ=0,ZM=1,MK=0;
+$("ifez").onclick=e=>{const bt=e.target.closest("button");if(!bt)return;if(bt.dataset.z!=null){IZ=+bt.dataset.z;ZM=1;[...$("ifez").querySelectorAll("[data-z]")].forEach(x=>x.setAttribute("aria-pressed",x===bt))}else ZM=Math.max(.25,Math.min(12,ZM*(bt.dataset.zz>0?1.6:1/1.6)));last=0};
+$("g2").addEventListener("wheel",e=>{e.preventDefault();ZM=Math.max(.25,Math.min(12,ZM*Math.exp(-e.deltaY*.0015)));last=0},{passive:false});
+// zoom that fits the whole route in the screen: short hops end up as a detailed regional map
+function routeK(o,d){const th=km(o[2],o[3],d[3],d[4])/6371;return Math.max(.42,Math.min(40,.7/Math.max(th,.015)))}
 function tick(){const F=S.fl;if(S.view!="flight"||!F||F.phase!="air")return;const T=tot(F),[i,a,e]=cur(F);
   if(i>=F.plan.length){clearInterval(timer);arrive(false);return}
   if(i!=F.last){F.last=i;save();if($("chime").getAttribute("aria-pressed")=="true"){const k=F.plan[i][0];announce2(k=="s"?["L:ps","|","E:ps"]:k=="l"?["L:pl","|","E:pl"]:["L:pb","|","E:pb"],[k=="s"?"El servicio a bordo ha terminado. Volvemos al estudio.":k=="l"?"Comienza el servicio de comidas. Disfruten de una pausa larga.":"Comienza el servicio de bebidas. Aprovechen para descansar.",k=="s"?"Cabin service is over. Back to studying.":"Our cabin service is now starting. Enjoy your break."])}}
@@ -1352,7 +1408,7 @@ function tick(){const F=S.fl;if(S.view!="flight"||!F||F.phase!="air")return;cons
   document.title=`${mmss(left)} · ${p[0]=="s"?"Estudio":"Pausa"} → ${d[0]}`}
 function flightFrame(ts,dt){const F=S.fl;if(!F||F.phase!="air")return;const [t,q]=posAt(F);
   if(ts-lastF>33){const dS=Math.min(.1,(ts-lastF)/1000);WV.hour=utcH()+q[1]/15;if(WV.mode!="cruise"){WV.mode="cruise";WV.camX=0}if(!F.hold)WV.camX+=240*dS;wvFrame($("sky"),"cruise",1,0,{bare:1});lastF=ts}
-  if(ts-last>66){last=ts;const o=O(F.o),d=D(F.d),k=[.95,2.4,.42][IZ],c=IZ==2?centerFor(o,d,.5):{lat:q[0],lon:q[1]};let dl=((c.lon-G.lon+540)%360)-180;G.lon+=dl*.1;G.lat+=(c.lat-G.lat)*.1;drawGlobe($("g2"),G,o,d,t,{k,mono:true})}}
+  if(ts-last>66){last=ts;const o=O(F.o),d=D(F.d),kr=routeK(o,d),kt=Math.max(.3,Math.min(80,[kr,Math.max(kr*2.5,7),.42][IZ]*ZM)),mid=gc(o[2],o[3],d[3],d[4],.5),c=IZ==1?{lat:q[0],lon:q[1]}:IZ==2?centerFor(o,d,.5):{lat:mid[0],lon:mid[1]};if(!MK)MK=kt;MK*=Math.pow(kt/MK,.18);let dl=((c.lon-G.lon+540)%360)-180;G.lon+=dl*.15;G.lat+=(c.lat-G.lat)*.15;drawGlobe($("g2"),G,o,d,t,{k:MK,mono:true})}}
 $("shadeB").onclick=()=>{const on=$("shade").classList.toggle("on");$("shadeB").textContent=on?"Subir la persiana":"Bajar la persiana"};
 // ---------- weather & arrival ----------
 function weather(F,d,now){const r=rnd(F.no*13+now.getDate()),m=now.getMonth(),f=(1-Math.cos(m*Math.PI/6))/2,h=hourIn(now,d[5]);let t=d[6]+(d[7]-d[6])*f+(h<7||h>=20?-3:h>=12&&h<17?2:0)+(r()*4-2);t=Math.round(t);
