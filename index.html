@@ -365,6 +365,8 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--sky
 #cap,#skipAnim,.sc .ann{z-index:5}
 .ifez{display:flex;gap:4px;align-items:center;margin:0 0 8px;flex-wrap:wrap}.ifez button{font:600 11px Inter,sans-serif;color:#cfe2ff;background:#ffffff10;border:1px solid #ffffff22;border-radius:999px;padding:4px 10px;cursor:pointer}.ifez button[aria-pressed="true"]{background:#8fc1ff;color:#071a33;border-color:#8fc1ff}.ifez i{flex:1}.ifez [data-zz]{width:26px;padding:4px 0;font-size:13px}
 .gzoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3}.gzoom button{width:38px;height:38px;border-radius:10px;border:1px solid #0c172622;background:#ffffffe8;color:#0c1726;font:700 20px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 4px 12px -6px #0008}.gzoom button:hover{background:#fff}.gzoom .gz0{display:none;font-size:17px}.gzoom.zin .gz0{display:block}
+.chips.tnum .chip{min-width:44px;padding:8px 0;justify-content:center;text-align:center}.chips.sm .chip{min-height:38px;font-size:14px}.stud .chip[aria-pressed="true"]{background:#8fc1ff;color:#0c1726;border-color:#8fc1ff;font-weight:700}#stNow b{color:#fff}
+.stud [hidden]{display:none!important}
 </style>
 </head>
 <body><canvas id="bgc" aria-hidden="true"></canvas>
@@ -398,6 +400,16 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--sky
         </div>
         <button class="btn" type="button" id="spin" style="width:100%;margin-top:10px">Girar el mundo</button>
       </section>
+      <section class="stud">
+        <label class="lab">¿Qué vas a estudiar?</label>
+        <div class="chips" id="stKind"><button type="button" class="chip" data-k="opo">Oposiciones</button><button type="button" class="chip" data-k="otro">Otra cosa</button></div>
+        <div id="stOpo">
+          <div class="chips sm" id="stBlk" style="margin-top:10px"></div>
+          <div class="chips tnum" id="stTema" style="margin-top:10px"></div>
+        </div>
+        <label class="fld" id="stOtro" style="margin-top:10px"><span>Escríbelo</span><input id="subj" maxlength="40" value=""></label>
+        <p class="note" id="stNow" style="margin-top:8px"></p>
+      </section>
       <section>
         <label class="lab">¿Cuánto vas a estudiar?</label>
         <div class="chips" id="durChips"></div>
@@ -414,7 +426,6 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--sky
       <section>
         <div class="row">
           <label class="fld"><span>Pasajero</span><input id="pax" maxlength="22" value="ANDRÉS"></label>
-          <label class="fld"><span>Qué vas a estudiar</span><input id="subj" maxlength="40" value="Tema 5 · Seguridad Social"></label>
         </div>
       </section>
       <section><button class="btn pri big" type="submit">Imprimir mi tarjeta de embarque</button></section>
@@ -950,7 +961,21 @@ function setupFrame(ts,dt){const cv=$("g1");const nac=S.scope=="nac";
 $("origin").innerHTML=ORI.map(o=>`<option value="${o[0]}">${o[1]} (${o[0]})</option>`).join("");
 $("origin").onchange=e=>{S.ori=e.target.value;save();routeT=0;renderSetup()};
 for(const i of["cH","cM"])$(i).oninput=()=>{S.cust=Math.min(960,(+$("cH").value||0)*60+(+$("cM").value||0));save();renderSetup()};
-$("pax").oninput=e=>{S.pax=e.target.value;save()};$("subj").oninput=e=>{S.subj=e.target.value;save()};
+$("pax").oninput=e=>{S.pax=e.target.value;save()};$("subj").oninput=e=>{S.so=e.target.value;stud()};
+// what you study: oposiciones (block + topic) or free text; result goes to S.subj for the boarding pass
+const BLK=[["esp","SS Específico"],["gen","SS General"],["sup","Supuestos prácticos"],["rep","Repaso / test"]];
+function stud(ch){const k=S.sk||"opo",b=S.sb||"esp",t=S.st||1;
+  $("stKind").innerHTML=[["opo","Oposiciones"],["otro","Otra cosa"]].map(a=>`<button type="button" class="chip" data-k="${a[0]}" aria-pressed="${k==a[0]}">${a[1]}</button>`).join("");
+  $("stOpo").hidden=k!="opo";$("stOtro").hidden=k=="opo";
+  $("stBlk").innerHTML=BLK.map(a=>`<button type="button" class="chip" data-b="${a[0]}" aria-pressed="${b==a[0]}">${a[1]}</button>`).join("");
+  const nt=b=="gen"?16:b=="esp"?16:b=="sup"?10:0;$("stTema").hidden=!nt;
+  $("stTema").innerHTML=nt?`<span class="lab" style="width:100%;margin:0">${b=="sup"?"Supuesto":"Tema"}</span>`+Array.from({length:nt},(_,i)=>`<button type="button" class="chip" data-t="${i+1}" aria-pressed="${t==i+1}">${i+1}</button>`).join(""):"";
+  S.subj=k=="opo"?(b=="gen"?`Tema ${t} · SS General`:b=="esp"?`Tema ${t} · SS Específico`:b=="sup"?`Supuesto ${t} · Seguridad Social`:"Repaso · Seguridad Social"):((S.so||"").trim()||"Estudio libre");
+  $("stNow").innerHTML=`En tu tarjeta: <b>${esc(S.subj)}</b>`;save()}
+$("stKind").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;S.sk=b.dataset.k;stud();if(S.sk=="otro")$("subj").focus()};
+$("stBlk").onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;S.sb=b.dataset.b;stud()};
+if(!S.sk){if(S.subj&&S.subj!="Tema 5 · Seguridad Social"){S.sk="otro";S.so=S.subj}else{S.sk="opo";S.sb="esp";S.st=5}}stud();
+$("stTema").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;S.st=+b.dataset.t;stud()};
 setInterval(()=>{$("bClock").textContent=new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"});$("clockNow").textContent=`${new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"})} en España · todas las salidas desde aquí`},1000);
 // ---------- boarding pass ----------
 function rnd(seed){let s=(Math.abs(seed*2654435761)%2147483646)+1;const f=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<4;i++)f();return f}
@@ -1481,7 +1506,7 @@ function show(){clearInterval(timer);stopVoice();if((S.view=="pass"||S.view=="te
   if(S.view=="pass"){$("passBox").innerHTML=passHTML(S.pend);$("board").textContent=S.pend.again?"Pasar el control de embarque":"Ir a la puerta de embarque";audio();termAmb(true)}
   if(S.view=="flight"){const F=S.fl;$("tl").innerHTML=F.plan.map(p=>`<i class="${p[0]}" style="flex:${p[1]}"></i>`).join("");$("hold").textContent=F.hold?"Reanudar vuelo":"Pausar vuelo";
     if(!F.phase||F.phase=="gate")welcome();else if(F.phase=="landing")arrive(F.early);else if(F.phase=="arrived")landed();else{hideScene();wake();tick();timer=setInterval(tick,1000);if(AC&&cabinOn())thrust(.45,3,"cruise")}}
-  if(S.view=="setup"){$("origin").value=S.ori;$("pax").value=S.pax;$("subj").value=S.subj;fixDst();renderSetup();const c=centerFor(ori(),dst(),.5);G.lat=c.lat;G.lon=c.lon;routeT=0}
+  if(S.view=="setup"){$("origin").value=S.ori;$("pax").value=S.pax;$("subj").value=S.so||"";stud();fixDst();renderSetup();const c=centerFor(ori(),dst(),.5);G.lat=c.lat;G.lon=c.lon;routeT=0}
   scrollTo(0,0)}
 function loop(ts){requestAnimationFrame(loop);const dt=Math.min(100,ts-(prevTs||ts));prevTs=ts;if(document.hidden)return;
   if(S.view!="flight")bgFrame(ts);if(S.view=="setup")setupFrame(ts,dt);else if(S.view=="flight")flightFrame(ts,dt);else if(S.view=="term")termFrame(ts)}
