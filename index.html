@@ -364,6 +364,7 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--sky
 .dp .pgn{z-index:1}
 #cap,#skipAnim,.sc .ann{z-index:5}
 .ifez{display:flex;gap:4px;align-items:center;margin:0 0 8px;flex-wrap:wrap}.ifez button{font:600 11px Inter,sans-serif;color:#cfe2ff;background:#ffffff10;border:1px solid #ffffff22;border-radius:999px;padding:4px 10px;cursor:pointer}.ifez button[aria-pressed="true"]{background:#8fc1ff;color:#071a33;border-color:#8fc1ff}.ifez i{flex:1}.ifez [data-zz]{width:26px;padding:4px 0;font-size:13px}
+.gzoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3}.gzoom button{width:38px;height:38px;border-radius:10px;border:1px solid #0c172622;background:#ffffffe8;color:#0c1726;font:700 20px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 4px 12px -6px #0008}.gzoom button:hover{background:#fff}.gzoom .gz0{display:none;font-size:17px}.gzoom.zin .gz0{display:block}
 </style>
 </head>
 <body><canvas id="bgc" aria-hidden="true"></canvas>
@@ -378,7 +379,7 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--sky
 
 <div class="view on" id="vSetup">
   <div class="grid">
-    <div class="globe"><canvas id="g1" aria-label="Globo terráqueo: arrástralo para girarlo y elegir destino"></canvas><div class="live"><i></i><span id="clockNow"></span></div><div class="hint" id="hint">Arrastra el globo y suéltalo: donde se pare, ahí vuelas</div></div>
+    <div class="globe"><canvas id="g1" aria-label="Globo terráqueo: arrástralo para girarlo y elegir destino"></canvas><div class="gzoom" id="gzoom" role="group" aria-label="Zoom del mapa"><button type="button" data-zz="1" aria-label="Acercar">+</button><button type="button" data-zz="-1" aria-label="Alejar">−</button><button type="button" data-zz="0" class="gz0" aria-label="Ver todo">⤢</button></div><div class="live"><i></i><span id="clockNow"></span></div><div class="hint" id="hint">Arrastra el globo y suéltalo: donde se pare, ahí vuelas</div></div>
     <form class="panel" id="form">
       <section>
         <h1>Estudia lo que dura un vuelo</h1>
@@ -664,8 +665,8 @@ function drawGlobe(cv,c,o,d,t,op){op=op||{};const w=cv.clientWidth,h=cv.clientHe
     const L=p[0]*SX+p[1]*SY+p[2]*SZ,day=L>.12?1:L<-.12?0:(L+.12)/.24;x.globalAlpha=(.35+.65*Z)*(.45+.55*day);x.fillStyle=op.mono?"#6fb6f0":day<.35?NPAL[p[3]]:PAL[p[3]];const s=ds*(.6+.4*Z);x.fillRect(sx-s/2,sy-s/2,s,s)}
   {const sv=rot(dec/R,sl0/R,c),dx=sv[0],dy=-sv[1],m=Math.hypot(dx,dy)||1;const gg=x.createLinearGradient(cx+dx/m*r,cy+dy/m*r,cx-dx/m*r,cy-dy/m*r),k0=Math.max(0,Math.min(1,.5+sv[2]*.5));gg.addColorStop(0,"#00000000");gg.addColorStop(Math.max(0,k0-.08),"#00000000");gg.addColorStop(Math.min(1,k0+.1),"#02081480");gg.addColorStop(1,"#02081499");x.globalAlpha=1;x.fillStyle=gg;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}}
   x.globalAlpha=1;g=x.createRadialGradient(cx-r*.4,cy-r*.45,0,cx-r*.4,cy-r*.45,r*1.1);g.addColorStop(0,real?"#ffffff14":"#ffffff38");g.addColorStop(.5,"#ffffff00");g.addColorStop(1,"#00000050");x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
-  if(op.cities){for(const q of pool()){const[px,py,vz]=pj(q[3],q[4]);if(vz<=.05)continue;const hi=q[0]==op.hi;c.pos.push([q,px,py]);
-      x.globalAlpha=hi?1:vm>.5?1:.35+.5*vz;x.fillStyle=hi?"#ff6a4d":vm>.5?"#0c1726":"#ffffff";x.beginPath();x.arc(px,py,hi?6:vm>.5?4:2.6,0,7);x.fill();if(vm>.5&&!hi){x.strokeStyle="#fff";x.lineWidth=1.5;x.stroke();x.font="700 11px Inter,sans-serif";x.lineWidth=3;x.strokeStyle="#ffffffd8";x.strokeText(q[1],px+7,py+4);x.fillStyle="#0c1726";x.fillText(q[1],px+7,py+4)}
+  if(op.cities){for(const q of pool()){const[px,py,vz]=pj(q[3],q[4]);if(vz<=.05)continue;const hi=q[0]==op.hi,hv=q[0]==op.hov&&!hi;c.pos.push([q,px,py]);
+      x.globalAlpha=hi?1:vm>.5?1:.35+.5*vz;x.fillStyle=hi?"#ff6a4d":vm>.5?"#0c1726":"#ffffff";x.beginPath();x.arc(px,py,hi?6:hv?6:vm>.5?4:2.6,0,7);x.fill();if(hv){x.globalAlpha=1;x.strokeStyle="#ff6a4d";x.lineWidth=2;x.beginPath();x.arc(px,py,10,0,7);x.stroke();x.font="700 15px Inter,sans-serif";const tw=x.measureText(q[1]).width;x.fillStyle="#0c1726e8";x.fillRect(px+11,py-24,tw+12,22);x.fillStyle="#fff";x.fillText(q[1],px+17,py-8)}else if(vm>.5&&!hi){x.strokeStyle="#fff";x.lineWidth=1.5;x.stroke();x.font="700 11px Inter,sans-serif";x.lineWidth=3;x.strokeStyle="#ffffffd8";x.strokeText(q[1],px+7,py+4);x.fillStyle="#0c1726";x.fillText(q[1],px+7,py+4)}
       if(hi){x.strokeStyle="#ff6a4d";x.lineWidth=2;x.beginPath();x.arc(px,py,12+4*Math.sin(performance.now()/150),0,7);x.stroke();if(op.ret){x.font="700 18px 'Barlow Condensed',Inter,sans-serif";const lb=q[1];const tw=x.measureText(lb).width;x.fillStyle="#0c1726e0";x.fillRect(px+12,py-26,tw+12,24);x.fillStyle="#fff";x.fillText(lb,px+18,py-8)}}}x.globalAlpha=1}
   if(op.ret){x.strokeStyle="#ffffffaa";x.lineWidth=1.5;x.beginPath();x.arc(cx,cy,16,0,7);x.stroke();for(const a of[0,1,2,3]){const ang=a*Math.PI/2;x.beginPath();x.moveTo(cx+Math.cos(ang)*20,cy+Math.sin(ang)*20);x.lineTo(cx+Math.cos(ang)*30,cy+Math.sin(ang)*30);x.stroke()}}
   if(!o||!d)return;const N=140,pts=[],alt=op.cities?Math.min(.22,km(o[2],o[3],d[3],d[4])/6371*.16):0;for(let k=0;k<=N;k++){const q=gc(o[2],o[3],d[3],d[4],k/N),v=rot(q[0],q[1],c),e=1+alt*Math.sin(Math.PI*k/N),X=v[0]*e,Y=v[1]*e;pts.push([cx+X*r,cy-Y*r,(v[2]>0||X*X+Y*Y>1)?1:-1])}
@@ -717,7 +718,7 @@ function vmDraw(x,w,h,cx,cy,r,c,op){const ppd=r*R;vmLoad();if((ppd<4.5&&!op.forc
   stroke(L.coastG,S2.coast,Math.max(.7,z*.8));stroke(L.coastE,S2.coast,Math.max(.7,z*.8));
   stroke(L.bordG,S2.bord,Math.max(.8,z),[6,3,1.5,3]);stroke(L.bordE,S2.bord,Math.max(.8,z),[6,3,1.5,3]);
   // city labels: bigger cities first, more of them as the map zooms in, no overlaps
-  const lim=ppd<7?0:ppd<12?1:ppd<22?2:ppd<40?3:4,taken=op.avoid?op.avoid.slice():[];x.textBaseline="middle";
+  const pd=ppd*(op.det||1),lim=pd<7?0:pd<12?1:pd<22?2:pd<40?3:4,lim0=ppd<7?0:ppd<12?1:ppd<22?2:ppd<40?3:4,taken=op.avoid?op.avoid.slice():[];x.textBaseline="middle";
   const sk=(op.skip||[]).map(a=>{const A=a[0]*R,O=a[1]*R,cc=Math.cos(A);return[cc*Math.cos(O),cc*Math.sin(O),Math.sin(A)]}),near=q=>sk.some(s=>s[0]*q[1]+s[1]*q[2]+s[2]*q[3]>.99998);
   for(const q of L.cities){if(q[4]>lim||near(q))continue;const X=-q[1]*so+q[2]*co,Yr=q[1]*co+q[2]*so,Z=cl*Yr+sl*q[3];if(Z<=.05)continue;const px=cx+X*r,py=cy-(cl*q[3]-sl*Yr)*r;if(px<-40||py<-20||px>w+40||py>h+20)continue;
     const fs=q[4]<=1?13:q[4]==2?12:11;x.font=`${q[4]<=1?600:500} ${fs}px Inter,sans-serif`;const tw=x.measureText(q[0]).width,bx=[px+5,py-fs*.7,px+9+tw,py+fs*.7];
@@ -891,7 +892,7 @@ function otherRows(d,live){const box=$("brows");if(!box)return;const W=[5,6,14,3
 function showDest(d,live){const o=ori(),dep=new Date(Date.now()+20*6e4);
   flap([live?"--:--":fmtT(dep,OTZ(S.ori)),"PZ"+flightNo(d),d[1],live?"---":gateOf(d)]);
   $("bst").textContent=live?"Girando el mundo":"Embarcando";$("bst").classList.toggle("spin",!!live);
-  $("hint").innerHTML=live?`<b class="dn">${esc(d[1])}…</b><span>Suelta el globo para elegir</span>`:`<b class="dn"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>Destino: ${esc(d[1])}</b><span>Puedes volver a girar el globo</span>`;
+  $("hint").innerHTML=live?`<b class="dn">${esc(d[1])}…</b><span>Suelta el globo para elegir</span>`:`<b class="dn"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>Destino: ${esc(d[1])}</b><span>${S.scope=="nac"?"Toca otro aeropuerto para cambiarlo · amplía con + / − o la rueda":"Toca un aeropuerto o vuelve a girar el globo · amplía con + / −"}</span>`;
   otherRows(d,live);
   if(live){$("dFacts").innerHTML=`<span>${esc(d[2])}</span>`;return}
   $("dFacts").innerHTML=`<span>${esc(d[2])}</span><span>${Math.round(km(o[2],o[3],d[3],d[4])).toLocaleString("es-ES")} km</span><span>vuelo real ${hm(realMin(d))}</span>`}
@@ -911,27 +912,39 @@ let routeT=1;
 function pick(q){G.spin=false;G.vlon=G.vlat=0;S.dst=q[0];save();if(S.scope=="nac"){ROU=null;SP=null;routeT=0;renderSetup();chime(1);$("hint").textContent=`Destino: ${q[1]}. Toca otro aeropuerto del mapa o pulsa «Girar» para cambiarlo.`;return}const t0=performance.now(),l0=G.lon,a0=G.lat,c=S.scope=="nac"?centerFor(ori(),q,.5):{lat:Math.max(-30,Math.min(45,q[3]*.8)),lon:q[4]},l1=l0+((c.lon-l0+540)%360-180),a1=S.scope=="nac"?c.lat:c.lat;
   SP={t0,dur:900,l0,l1,a0,a1,done(){routeT=0;renderSetup()}};chime(1);$("hint").textContent=`Destino: ${q[1]}. Puedes volver a girar el globo.`}
 const NAC={c:{lat:39.9,lon:-3.4},ins:{lat:28.45,lon:-15.6}};let ROU=null;
-function spin(){if(S.scope=="nac"){audio();whoosh();SP=null;G.spin=true;ROU={t:0,iv:55};routeT=1;return}audio();whoosh();G.lon=wrap(G.lon);SP=null;G.vlon=(Math.random()<.5?-1:1)*(.22+Math.random()*.25);G.vlat=(Math.random()-.5)*.02;G.spin=true;routeT=1}
+// map zoom/pan on the destination picker: z = zoom factor, la/lo = pan offset (national map only)
+const ZS={z:1,la:0,lo:0};
+function clampZ(){const m=S.scope=="nac"?8.5:40;ZS.z=Math.max(1,Math.min(S.scope=="nac"?7:14,ZS.z));if(ZS.z<=1.001&&S.scope=="nac"){ZS.la*=.0;ZS.lo*=.0}const e=m*(1-1/ZS.z)+1.5;ZS.la=Math.max(-e,Math.min(e,ZS.la));ZS.lo=Math.max(-e*1.3,Math.min(e*1.3,ZS.lo));const g=$("gzoom");if(g)g.classList.toggle("zin",ZS.z>1.05);const cv=$("g1");if(cv)cv.style.touchAction=ZS.z>1.05?"none":"pan-y"}
+function zoomBy(f){ZS.z*=f;clampZ()}
+function spin(){if(S.scope!="nac"){ZS.z=1;clampZ()}if(S.scope=="nac"){audio();whoosh();SP=null;G.spin=true;ROU={t:0,iv:55};routeT=1;return}audio();whoosh();G.lon=wrap(G.lon);SP=null;G.vlon=(Math.random()<.5?-1:1)*(.22+Math.random()*.25);G.vlat=(Math.random()-.5)*.02;G.spin=true;routeT=1}
 $("spin").onclick=spin;
-$("scopeChips").onclick=e=>{const b=e.target.closest(".chip");if(!b||S.scope==b.dataset.v)return;S.scope=b.dataset.v;fixDst();save();routeT=0;audio();whoosh();const c=centerFor(ori(),dst(),.5);SP={t0:performance.now(),dur:1100,l0:G.lon,l1:G.lon+((c.lon-G.lon+540)%360-180),a0:G.lat,a1:c.lat,done(){}};renderSetup()};
-{const cv=$("g1");let lx=0,ly=0,lt=0,moved=0;
-  cv.onpointerdown=e=>{audio();G.drag=true;G.spin=false;SP=null;lx=e.clientX;ly=e.clientY;lt=performance.now();moved=0;G.vlon=G.vlat=0;try{cv.setPointerCapture(e.pointerId)}catch(x){}};
-  cv.onpointermove=e=>{if(!G.drag)return;if(S.scope=="nac"){moved+=Math.abs(e.clientX-lx)+Math.abs(e.clientY-ly);lx=e.clientX;ly=e.clientY;return}const r=Math.min(cv.clientWidth,cv.clientHeight)*G.k,k=57.3/r,now=performance.now(),dt=Math.max(1,now-lt),dx=e.clientX-lx,dy=e.clientY-ly;moved+=Math.abs(dx)+Math.abs(dy);
-    G.lon-=dx*k;G.lat=Math.max(-60,Math.min(70,G.lat+dy*k));G.vlon=.7*G.vlon+.3*(-dx*k/dt);G.vlat=.7*G.vlat+.3*(dy*k/dt);lx=e.clientX;ly=e.clientY;lt=now};
-  const tapPick=e=>{const b=cv.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let best=null,bd=S.scope=="nac"?26:18;for(const[q,px,py]of G.pos||[]){const dd=Math.hypot(px-mx,py-my);if(dd<bd){bd=dd;best=q}}return best};
-  const up=e=>{if(!G.drag)return;if(moved<8&&e&&e.clientX!=null){const q=tapPick(e);if(q){G.drag=false;G.vlon=G.vlat=0;pick(q);return}}if(S.scope=="nac"){G.drag=false;return}G.drag=false;if(performance.now()-lt>120){G.vlon*=.2}if(Math.abs(G.vlon)>.02){G.spin=true;whoosh()}else if(moved>8){const q=nearest(G);if(q)pick(q)}};
-  cv.onpointerup=up;cv.onpointercancel=up}
+$("scopeChips").onclick=e=>{const b=e.target.closest(".chip");if(!b||S.scope==b.dataset.v)return;S.scope=b.dataset.v;ZS.z=1;ZS.la=ZS.lo=0;clampZ();fixDst();save();routeT=0;audio();whoosh();const c=centerFor(ori(),dst(),.5);SP={t0:performance.now(),dur:1100,l0:G.lon,l1:G.lon+((c.lon-G.lon+540)%360-180),a0:G.lat,a1:c.lat,done(){}};renderSetup()};
+{const cv=$("g1");let lx=0,ly=0,lt=0,moved=0;const pts=new Map();let pinch=0;
+  const ppd=()=>Math.min(cv.clientWidth,cv.clientHeight)*G.k*R;
+  cv.onpointerdown=e=>{audio();pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){const[a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=99;return}G.drag=true;if(S.scope!="nac"&&ZS.z<=1.05){G.spin=false;SP=null}else{G.spin=false;ROU=null}SP=null;lx=e.clientX;ly=e.clientY;lt=performance.now();moved=0;G.vlon=G.vlat=0;try{cv.setPointerCapture(e.pointerId)}catch(x){}};
+  cv.onpointermove=e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size==2&&pinch){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);zoomBy(d/pinch);pinch=d;return}
+    if(!G.drag){const q=tapPick(e);if((q&&q[0])!==G.hov){G.hov=q&&q[0]}cv.style.cursor=q?"pointer":"";return}
+    const now=performance.now(),dt=Math.max(1,now-lt),dx=e.clientX-lx,dy=e.clientY-ly;moved+=Math.abs(dx)+Math.abs(dy);lx=e.clientX;ly=e.clientY;lt=now;
+    if(ZS.z>1.05){const P=ppd(),cl=Math.max(.3,Math.cos(G.lat*R));ZS.lo-=dx/P/cl;ZS.la+=dy/P;clampZ();if(S.scope!="nac"){G.lon-=dx/P/cl;G.lat=Math.max(-70,Math.min(75,G.lat+dy/P))}return}
+    const k=57.3/(Math.min(cv.clientWidth,cv.clientHeight)*G.k);G.lon-=dx*k;G.lat=Math.max(-60,Math.min(70,G.lat+dy*k));G.vlon=.7*G.vlon+.3*(-dx*k/dt);G.vlat=.7*G.vlat+.3*(dy*k/dt)};
+  // nearest airport under the pointer; the radius grows a little with zoom-out so small dots are still easy to hit
+  const tapPick=e=>{const b=cv.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let best=null,bd=e.pointerType=="touch"?30:20;for(const[q,px,py]of G.pos||[]){const dd=Math.hypot(px-mx,py-my);if(dd<bd){bd=dd;best=q}}return best};
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!G.drag)return;if(moved<8&&e&&e.clientX!=null){const q=tapPick(e);if(q){G.drag=false;G.vlon=G.vlat=0;pick(q);return}}if(S.scope=="nac"||ZS.z>1.05){G.drag=false;return}G.drag=false;if(performance.now()-lt>120){G.vlon*=.2}if(Math.abs(G.vlon)>.02){G.spin=true;whoosh()}else if(moved>8){const q=nearest(G);if(q)pick(q)}};
+  cv.onpointerup=up;cv.onpointercancel=up;cv.onpointerleave=e=>{if(!G.drag){G.hov=null;cv.style.cursor=""}};
+  cv.addEventListener("wheel",e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))},{passive:false});
+  $("gzoom").onclick=e=>{const b=e.target.closest("button");if(!b)return;audio();if(b.dataset.zz=="0"){ZS.z=1;ZS.la=ZS.lo=0}else zoomBy(b.dataset.zz=="1"?1.6:1/1.6)}}
 function setupFrame(ts,dt){const cv=$("g1");const nac=S.scope=="nac";
   if(nac){SP=null;if(G.spin&&ROU){ROU.t+=dt;if(ROU.t>=ROU.iv){ROU.t=0;ROU.iv*=1.13;const P=pool().filter(q=>q!==G.near);const q=P[Math.floor(Math.random()*P.length)];G.near=q;showDest(q,true);tick1();if(ROU.iv>520){pick(q)}}}
-    G.lon+=(((NAC.c.lon-G.lon+540)%360)-180)*Math.min(1,dt/500);G.lat+=(NAC.c.lat-G.lat)*Math.min(1,dt/500);const w=cv.clientWidth,h=cv.clientHeight,kt=Math.min(9,Math.max(3,.92/(14.5*R)*(w/Math.min(w,h))));G.k+=(kt-G.k)*Math.min(1,dt/400);
+    const tlo=NAC.c.lon+ZS.lo,tla=NAC.c.lat+ZS.la,fz=G.drag?1:Math.min(1,dt/180);G.lon+=(((tlo-G.lon+540)%360)-180)*fz;G.lat+=(tla-G.lat)*fz;const w=cv.clientWidth,h=cv.clientHeight,kt=ZS.z*Math.min(9,Math.max(3,.92/(14.5*R)*(w/Math.min(w,h))));G.k*=Math.pow(kt/G.k,Math.min(1,dt/220));
     if(routeT<1)routeT=Math.min(1,routeT+dt/1200);const live=G.spin;{const b=$("spin");if(b&&b.textContent!="Sortear destino")b.textContent="Sortear destino"}
-    drawGlobe(cv,G,live?null:ori(),live?null:dst(),null,{k:G.k,cities:true,hi:live?(G.near||{})[0]:S.dst,draw:io(routeT),inset:{c:NAC.ins,s:.62,box:[8,h-Math.min(h*.3,110)-8,Math.min(w*.46,190),Math.min(h*.3,110)]}});return}
+    drawGlobe(cv,G,live?null:ori(),live?null:dst(),null,{k:G.k,cities:true,det:1.5,hov:G.hov,hi:live?(G.near||{})[0]:S.dst,draw:io(routeT),inset:ZS.z>1.4?null:{c:NAC.ins,s:.62,box:[8,h-Math.min(h*.3,110)-8,Math.min(w*.46,190),Math.min(h*.3,110)]}});return}
   if(SP){const p=Math.max(0,Math.min(1,(ts-SP.t0)/SP.dur)),e=ease(p);G.lon=SP.l0+(SP.l1-SP.l0)*e;G.lat=SP.a0+(SP.a1-SP.a0)*e;if(p>=1){const s=SP;SP=null;s.done()}}
   else if(G.spin){G.lon+=G.vlon*dt;G.lat=Math.max(-50,Math.min(65,G.lat+G.vlat*dt));G.lat+=(30-G.lat)*.002*dt/16;const f=Math.exp(-dt/1100);G.vlon*=f;G.vlat*=f;if(Math.abs(G.vlon)<.006){const q=nearest(G);pick(q)}}
-  else if(!G.drag){const c0=S.scope=="nac"?(q=>({lat:q[0],lon:q[1]}))(gc(ori()[2],ori()[3],dst()[3],dst()[4],.5)):centerFor(ori(),dst(),.5),tl=c0.lon+(RM?0:(S.scope=="nac"?3:16)*Math.sin(ts/11000)),ta=c0.lat+(RM?0:(S.scope=="nac"?1.5:5)*Math.sin(ts/15000));G.lon+=(((tl-G.lon+540)%360)-180)*Math.min(1,dt/2600);G.lat+=(ta-G.lat)*Math.min(1,dt/2600)}
-  {const b=$("spin");if(b&&b.textContent!="Girar el mundo")b.textContent="Girar el mundo"}const live=G.spin||G.drag,kt=S.scope=="nac"&&!live?Math.max(1.05,Math.min(1.9,2600/Math.max(1,km(ori()[2],ori()[3],dst()[3],dst()[4]))*.42)):.42;G.k+=(kt-G.k)*Math.min(1,dt/350);if(live){const q=nearest(G);if(q&&q!==G.near){G.near=q;showDest(q,true);if(G.spin)tick1()}}
+  else if(!G.drag&&ZS.z<=1.05){const c0=S.scope=="nac"?(q=>({lat:q[0],lon:q[1]}))(gc(ori()[2],ori()[3],dst()[3],dst()[4],.5)):centerFor(ori(),dst(),.5),tl=c0.lon+(RM?0:(S.scope=="nac"?3:16)*Math.sin(ts/11000)),ta=c0.lat+(RM?0:(S.scope=="nac"?1.5:5)*Math.sin(ts/15000));G.lon+=(((tl-G.lon+540)%360)-180)*Math.min(1,dt/2600);G.lat+=(ta-G.lat)*Math.min(1,dt/2600)}
+  {const b=$("spin");if(b&&b.textContent!="Girar el mundo")b.textContent="Girar el mundo"}const live=G.spin||G.drag,kt=S.scope=="nac"&&!live?Math.max(1.05,Math.min(1.9,2600/Math.max(1,km(ori()[2],ori()[3],dst()[3],dst()[4]))*.42)):.42*ZS.z;G.k*=Math.pow(Math.max(.05,kt)/G.k,Math.min(1,dt/250));if(live){const q=nearest(G);if(q&&q!==G.near){G.near=q;showDest(q,true);if(G.spin)tick1()}}
   if(routeT<1)routeT=Math.min(1,routeT+dt/1200);
-  drawGlobe(cv,G,live||SP?null:ori(),live||SP?null:dst(),null,{k:G.k,cities:true,hi:live?(G.near||{})[0]:S.dst,ret:live,draw:io(routeT)})}
+  drawGlobe(cv,G,live||SP?null:ori(),live||SP?null:dst(),null,{k:G.k,cities:true,det:1.5,hov:G.hov,hi:live?(G.near||{})[0]:S.dst,ret:live&&ZS.z<=1.05,draw:io(routeT)})}
 $("origin").innerHTML=ORI.map(o=>`<option value="${o[0]}">${o[1]} (${o[0]})</option>`).join("");
 $("origin").onchange=e=>{S.ori=e.target.value;save();routeT=0;renderSetup()};
 for(const i of["cH","cM"])$(i).oninput=()=>{S.cust=Math.min(960,(+$("cH").value||0)*60+(+$("cM").value||0));save();renderSetup()};
