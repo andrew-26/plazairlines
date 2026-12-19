@@ -657,7 +657,7 @@ function drawGlobe(cv,c,o,d,t,op){op=op||{};const w=cv.clientWidth,h=cv.clientHe
   const now=new Date(),doy=(now-new Date(now.getFullYear(),0,0))/864e5,dec=23.44*Math.sin(2*Math.PI*(doy-81)/365)*R,sl0=-((now.getUTCHours()+now.getUTCMinutes()/60)-12)*15*R,SX=Math.cos(dec)*Math.cos(sl0),SY=Math.cos(dec)*Math.sin(sl0),SZ=Math.sin(dec);
   const dense=r>170,fine=(op.k||.42)>1,sl=Math.sin(c.lat*R),cl=Math.cos(c.lat*R),so=Math.sin(c.lon*R),co=Math.cos(c.lon*R),ds=(fine||dense)?Math.max(1.6,r/115):Math.max(1.6,r/95);
   const sv=rot(dec/R,sl0/R,c),real=GL.draw(x,w,h,dp,cx,cy,r,c,sv,op);if(op.cities)op.skip=pool().map(q=>[q[3],q[4]]).concat(o?[[o[2],o[3]]]:[]);if(op.cities){op.avoid=[];x.font="700 11px Inter,sans-serif";for(const q of pool()){if(op.inset&&q[3]<31)continue;const v=rot(q[3],q[4],c);if(v[2]<=0)continue;const px=cx+v[0]*r,py=cy-v[1]*r;op.avoid.push([px-6,py-9,px+10+x.measureText(q[1]).width,py+9])}}const vm=real?vmDraw(x,w,h,cx,cy,r,c,op):0;
-  const IN=op.inset;if(IN){const[bx,by,bw,bh]=IN.box;x.save();x.beginPath();x.roundRect(bx,by,bw,bh,8);x.clip();vmDraw(x,w,h,bx+bw/2,by+bh/2,r*IN.s,IN.c,Object.assign({},op,{force:1,avoid:[[0,0,bx-1,h],[0,0,w,by-1]]}));x.restore();x.strokeStyle=op.mono?"#9cc4ee88":"#5f547099";x.lineWidth=1.2;x.beginPath();x.roundRect(bx,by,bw,bh,8);x.stroke();
+  const IN=op.inset;if(IN){const[bx,by,bw,bh]=IN.box;x.save();x.beginPath();x.roundRect(bx,by,bw,bh,8);x.clip();vmDraw(x,w,h,bx+bw/2,by+bh/2,r*IN.s,IN.c,Object.assign({},op,{sty:op.sty?"dark":op.sty,force:1,avoid:[[0,0,bx-1,h],[0,0,w,by-1]]}));x.restore();x.strokeStyle=op.mono?"#9cc4ee88":"#5f547099";x.lineWidth=1.2;x.beginPath();x.roundRect(bx,by,bw,bh,8);x.stroke();
     x.font="600 10px Inter,sans-serif";x.fillStyle=op.mono?"#d9e8ff":"#2e3a46";x.fillText("Canarias",bx+7,by+13)}
   // screen position of a point; Canary Islands go to the inset when there is one
   const pj=(la,lo)=>{if(IN&&la<31){const[bx,by,bw,bh]=IN.box,v=rot(la,lo,IN.c);return[bx+bw/2+v[0]*r*IN.s,by+bh/2-v[1]*r*IN.s,v[2]]}const v=rot(la,lo,c);return[cx+v[0]*r,cy-v[1]*r,v[2]]};if(op.cities)c.pos=[];
@@ -666,7 +666,7 @@ function drawGlobe(cv,c,o,d,t,op){op=op||{};const w=cv.clientWidth,h=cv.clientHe
   {const sv=rot(dec/R,sl0/R,c),dx=sv[0],dy=-sv[1],m=Math.hypot(dx,dy)||1;const gg=x.createLinearGradient(cx+dx/m*r,cy+dy/m*r,cx-dx/m*r,cy-dy/m*r),k0=Math.max(0,Math.min(1,.5+sv[2]*.5));gg.addColorStop(0,"#00000000");gg.addColorStop(Math.max(0,k0-.08),"#00000000");gg.addColorStop(Math.min(1,k0+.1),"#02081480");gg.addColorStop(1,"#02081499");x.globalAlpha=1;x.fillStyle=gg;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}}
   x.globalAlpha=1;g=x.createRadialGradient(cx-r*.4,cy-r*.45,0,cx-r*.4,cy-r*.45,r*1.1);g.addColorStop(0,real?"#ffffff14":"#ffffff38");g.addColorStop(.5,"#ffffff00");g.addColorStop(1,"#00000050");x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
   if(op.cities){for(const q of pool()){const[px,py,vz]=pj(q[3],q[4]);if(vz<=.05)continue;const hi=q[0]==op.hi,hv=q[0]==op.hov&&!hi;c.pos.push([q,px,py]);
-      x.globalAlpha=hi?1:vm>.5?1:.35+.5*vz;x.fillStyle=hi?"#ff6a4d":vm>.5?"#0c1726":"#ffffff";x.beginPath();x.arc(px,py,hi?6:hv?6:vm>.5?4:2.6,0,7);x.fill();if(hv){x.globalAlpha=1;x.strokeStyle="#ff6a4d";x.lineWidth=2;x.beginPath();x.arc(px,py,10,0,7);x.stroke();x.font="700 15px Inter,sans-serif";const tw=x.measureText(q[1]).width;x.fillStyle="#0c1726e8";x.fillRect(px+11,py-24,tw+12,22);x.fillStyle="#fff";x.fillText(q[1],px+17,py-8)}else if(vm>.5&&!hi){x.strokeStyle="#fff";x.lineWidth=1.5;x.stroke();x.font="700 11px Inter,sans-serif";x.lineWidth=3;x.strokeStyle="#ffffffd8";x.strokeText(q[1],px+7,py+4);x.fillStyle="#0c1726";x.fillText(q[1],px+7,py+4)}
+      x.globalAlpha=hi?1:vm>.5?1:.35+.5*vz;const gs=op.sty=="glob";x.fillStyle=hi?"#ff6a4d":vm>.5&&!gs?"#0c1726":"#ffffff";x.beginPath();x.arc(px,py,hi?6:hv?6:vm>.5?4:2.6,0,7);x.fill();if(hv){x.globalAlpha=1;x.strokeStyle="#ff6a4d";x.lineWidth=2;x.beginPath();x.arc(px,py,10,0,7);x.stroke();x.font="700 15px Inter,sans-serif";const tw=x.measureText(q[1]).width;x.fillStyle="#0c1726e8";x.fillRect(px+11,py-24,tw+12,22);x.fillStyle="#fff";x.fillText(q[1],px+17,py-8)}else if(vm>.5&&!hi){x.strokeStyle=gs?"#0c1726":"#fff";x.lineWidth=1.5;x.stroke();x.font="700 11px Inter,sans-serif";x.lineWidth=3;x.strokeStyle=gs?"#04102ae0":"#ffffffd8";x.strokeText(q[1],px+7,py+4);x.fillStyle=gs?"#fff":"#0c1726";x.fillText(q[1],px+7,py+4)}
       if(hi){x.strokeStyle="#ff6a4d";x.lineWidth=2;x.beginPath();x.arc(px,py,12+4*Math.sin(performance.now()/150),0,7);x.stroke();if(op.ret){x.font="700 18px 'Barlow Condensed',Inter,sans-serif";const lb=q[1];const tw=x.measureText(lb).width;x.fillStyle="#0c1726e0";x.fillRect(px+12,py-26,tw+12,24);x.fillStyle="#fff";x.fillText(lb,px+18,py-8)}}}x.globalAlpha=1}
   if(op.ret){x.strokeStyle="#ffffffaa";x.lineWidth=1.5;x.beginPath();x.arc(cx,cy,16,0,7);x.stroke();for(const a of[0,1,2,3]){const ang=a*Math.PI/2;x.beginPath();x.moveTo(cx+Math.cos(ang)*20,cy+Math.sin(ang)*20);x.lineTo(cx+Math.cos(ang)*30,cy+Math.sin(ang)*30);x.stroke()}}
   if(!o||!d)return;const N=140,pts=[],alt=op.cities?Math.min(.22,km(o[2],o[3],d[3],d[4])/6371*.16):0;for(let k=0;k<=N;k++){const q=gc(o[2],o[3],d[3],d[4],k/N),v=rot(q[0],q[1],c),e=1+alt*Math.sin(Math.PI*k/N),X=v[0]*e,Y=v[1]*e;pts.push([cx+X*r,cy-Y*r,(v[2]>0||X*X+Y*Y>1)?1:-1])}
@@ -696,10 +696,10 @@ function vmLoad(){if(VM.st)return;VM.st=1;fetch("mapa.json?v=1").then(r=>r.json(
   for(const k of["landE","landG","lakesE"])L[k]=(D[k]||[]).map(p=>Array.isArray(p[0])?p.map(dec):[dec(p)]);
   L.cities=(D.cities||[]).map(q=>{const A=q[1]*R,O=q[2]*R,c=Math.cos(A);return[q[0],c*Math.cos(O),c*Math.sin(O),Math.sin(A),q[3]]});
   VM.L=L;VM.st=2}).catch(()=>{VM.st=3})}
-const VMS={light:{sea:"#a9d9ec",land:"#e3ecd3",land2:"#d5e6c4",coast:"#6fa9c2",bord:"#5f5470",ccaa:"#9a8fb0",prov:"#c3b9d0",river:"#86c6de",lake:"#a9d9ec",txt:"#2e3a46",halo:"#ffffffd8",big:"#18232e"},
+const VMS={glob:{sea:"rgba(4,16,36,.42)",land:null,land2:null,coast:"#bfe2ffcc",glow:"#6fb6ff33",bord:"#ffffffb0",ccaa:"#ffffff70",prov:"#ffffff38",river:"#7cc0ff70",lake:"rgba(4,16,36,.5)",txt:"#e6f0ff",halo:"#04102ad8",big:"#ffffff"},light:{sea:"#a9d9ec",land:"#e3ecd3",land2:"#d5e6c4",coast:"#6fa9c2",bord:"#5f5470",ccaa:"#9a8fb0",prov:"#c3b9d0",river:"#86c6de",lake:"#a9d9ec",txt:"#2e3a46",halo:"#ffffffd8",big:"#18232e"},
   dark:{sea:"#0b2341",land:"#17395d",land2:"#1b4168",coast:"#5ea7df",bord:"#9cc4ee",ccaa:"#5d86b3",prov:"#355b83",river:"#2d6aa3",lake:"#0b2341",txt:"#d9e8ff",halo:"#061428d0",big:"#ffffff"}};
 // returns how strongly the detailed map is shown (0..1) so callers can tone down other layers
-function vmDraw(x,w,h,cx,cy,r,c,op){const ppd=r*R;vmLoad();if((ppd<4.5&&!op.force)||VM.st!=2)return 0;const L=VM.L,S2=op.mono?VMS.dark:VMS.light;
+function vmDraw(x,w,h,cx,cy,r,c,op){const ppd=r*R;vmLoad();if((ppd<4.5&&!op.force)||VM.st!=2)return 0;const L=VM.L,S2=op.sty?VMS[op.sty]:op.mono?VMS.dark:VMS.light;
   const fade=op.force?1:Math.max(0,Math.min(1,(ppd-4.5)/7)),sl=Math.sin(c.lat*R),cl=Math.cos(c.lat*R),so=Math.sin(c.lon*R),co=Math.cos(c.lon*R);
   const V=[cl*co,cl*so,sl],view=Math.min(Math.PI/2,Math.hypot(w,h)/2/r*1.15+.02);
   const vis=o=>o.c[0]*V[0]+o.c[1]*V[1]+o.c[2]*V[2]>Math.cos(Math.min(Math.PI,view+o.a));
@@ -709,13 +709,15 @@ function vmDraw(x,w,h,cx,cy,r,c,op){const ppd=r*R;vmLoad();if((ppd<4.5&&!op.forc
   const stroke=(arr,col,wd,dash)=>{x.strokeStyle=col;x.lineWidth=wd;x.setLineDash(dash||[]);x.beginPath();for(const o of arr)if(vis(o))path(o,false);x.stroke();x.setLineDash([])};
   const fill=(arr,col)=>{x.fillStyle=col;x.beginPath();for(const poly of arr){if(!vis(poly[0]))continue;for(const o of poly)path(o,true)}x.fill("evenodd")};
   x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();x.globalAlpha=fade*(op.mono?.94:.96);x.lineJoin="round";x.lineCap="round";
-  x.fillStyle=S2.sea;x.fillRect(0,0,w,h);
-  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,S2.land);g.addColorStop(1,S2.land2);fill(L.landG,g);fill(L.landE,g);fill(L.lakesE,S2.lake);
+  if(S2.land){x.fillStyle=S2.sea;x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,S2.land);g.addColorStop(1,S2.land2);fill(L.landG,g);fill(L.landE,g)}
+  else{// globe style: the satellite texture stays visible; only the sea is darkened so the coast reads clearly
+    x.save();x.beginPath();x.rect(0,0,w,h);for(const arr of[L.landG,L.landE])for(const poly of arr){if(!vis(poly[0]))continue;for(const o of poly)path(o,true)}x.fillStyle=S2.sea;x.fill("evenodd");x.restore()}
+  fill(L.lakesE,S2.lake);
   const z=Math.min(2.2,.6+ppd/40);
   if(ppd>9)stroke(L.riversE,S2.river,Math.max(.6,z*.7));
   if(ppd>14)stroke(L.provES,S2.prov,Math.max(.5,z*.55),[2,3]);
   if(ppd>6)stroke(L.ccaaES,S2.ccaa,Math.max(.6,z*.7),[5,3]);
-  stroke(L.coastG,S2.coast,Math.max(.7,z*.8));stroke(L.coastE,S2.coast,Math.max(.7,z*.8));
+  if(S2.glow){stroke(L.coastG,S2.glow,Math.max(3,z*3));stroke(L.coastE,S2.glow,Math.max(3,z*3))}stroke(L.coastG,S2.coast,Math.max(.7,z*.8));stroke(L.coastE,S2.coast,Math.max(.7,z*.8));
   stroke(L.bordG,S2.bord,Math.max(.8,z),[6,3,1.5,3]);stroke(L.bordE,S2.bord,Math.max(.8,z),[6,3,1.5,3]);
   // city labels: bigger cities first, more of them as the map zooms in, no overlaps
   const pd=ppd*(op.det||1),lim=pd<7?0:pd<12?1:pd<22?2:pd<40?3:4,lim0=ppd<7?0:ppd<12?1:ppd<22?2:ppd<40?3:4,taken=op.avoid?op.avoid.slice():[];x.textBaseline="middle";
@@ -932,19 +934,19 @@ $("scopeChips").onclick=e=>{const b=e.target.closest(".chip");if(!b||S.scope==b.
   const tapPick=e=>{const b=cv.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let best=null,bd=e.pointerType=="touch"?30:20;for(const[q,px,py]of G.pos||[]){const dd=Math.hypot(px-mx,py-my);if(dd<bd){bd=dd;best=q}}return best};
   const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!G.drag)return;if(moved<8&&e&&e.clientX!=null){const q=tapPick(e);if(q){G.drag=false;G.vlon=G.vlat=0;pick(q);return}}if(S.scope=="nac"||ZS.z>1.05){G.drag=false;return}G.drag=false;if(performance.now()-lt>120){G.vlon*=.2}if(Math.abs(G.vlon)>.02){G.spin=true;whoosh()}else if(moved>8){const q=nearest(G);if(q)pick(q)}};
   cv.onpointerup=up;cv.onpointercancel=up;cv.onpointerleave=e=>{if(!G.drag){G.hov=null;cv.style.cursor=""}};
-  cv.addEventListener("wheel",e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))},{passive:false});
+  cv.addEventListener("wheel",e=>{e.preventDefault();const f=Math.exp(-e.deltaY*.0015),z0=ZS.z;zoomBy(f);const fe=ZS.z/z0;if(fe>1.0001||fe<.9999){const b=cv.getBoundingClientRect(),P=ppd(),cl=Math.max(.3,Math.cos(G.lat*R)),ox=(e.clientX-b.left-b.width/2)/P,oy=(e.clientY-b.top-b.height/2)/P,s=1-1/fe;if(S.scope=="nac"){if(ZS.z>1.05){ZS.lo+=ox*s/cl;ZS.la-=oy*s;clampZ()}}else{G.lon+=ox*s/cl;G.lat=Math.max(-70,Math.min(75,G.lat-oy*s))}}},{passive:false});
   $("gzoom").onclick=e=>{const b=e.target.closest("button");if(!b)return;audio();if(b.dataset.zz=="0"){ZS.z=1;ZS.la=ZS.lo=0}else zoomBy(b.dataset.zz=="1"?1.6:1/1.6)}}
 function setupFrame(ts,dt){const cv=$("g1");const nac=S.scope=="nac";
   if(nac){SP=null;if(G.spin&&ROU){ROU.t+=dt;if(ROU.t>=ROU.iv){ROU.t=0;ROU.iv*=1.13;const P=pool().filter(q=>q!==G.near);const q=P[Math.floor(Math.random()*P.length)];G.near=q;showDest(q,true);tick1();if(ROU.iv>520){pick(q)}}}
     const tlo=NAC.c.lon+ZS.lo,tla=NAC.c.lat+ZS.la,fz=G.drag?1:Math.min(1,dt/180);G.lon+=(((tlo-G.lon+540)%360)-180)*fz;G.lat+=(tla-G.lat)*fz;const w=cv.clientWidth,h=cv.clientHeight,kt=ZS.z*Math.min(9,Math.max(3,.92/(14.5*R)*(w/Math.min(w,h))));G.k*=Math.pow(kt/G.k,Math.min(1,dt/220));
     if(routeT<1)routeT=Math.min(1,routeT+dt/1200);const live=G.spin;{const b=$("spin");if(b&&b.textContent!="Sortear destino")b.textContent="Sortear destino"}
-    drawGlobe(cv,G,live?null:ori(),live?null:dst(),null,{k:G.k,cities:true,det:1.5,hov:G.hov,hi:live?(G.near||{})[0]:S.dst,draw:io(routeT),inset:ZS.z>1.4?null:{c:NAC.ins,s:.62,box:[8,h-Math.min(h*.3,110)-8,Math.min(w*.46,190),Math.min(h*.3,110)]}});return}
+    drawGlobe(cv,G,live?null:ori(),live?null:dst(),null,{k:G.k,cities:true,det:1.5,sty:"glob",hov:G.hov,hi:live?(G.near||{})[0]:S.dst,draw:io(routeT),inset:ZS.z>1.4?null:{c:NAC.ins,s:.62,box:[8,h-Math.min(h*.3,110)-8,Math.min(w*.46,190),Math.min(h*.3,110)]}});return}
   if(SP){const p=Math.max(0,Math.min(1,(ts-SP.t0)/SP.dur)),e=ease(p);G.lon=SP.l0+(SP.l1-SP.l0)*e;G.lat=SP.a0+(SP.a1-SP.a0)*e;if(p>=1){const s=SP;SP=null;s.done()}}
   else if(G.spin){G.lon+=G.vlon*dt;G.lat=Math.max(-50,Math.min(65,G.lat+G.vlat*dt));G.lat+=(30-G.lat)*.002*dt/16;const f=Math.exp(-dt/1100);G.vlon*=f;G.vlat*=f;if(Math.abs(G.vlon)<.006){const q=nearest(G);pick(q)}}
   else if(!G.drag&&ZS.z<=1.05){const c0=S.scope=="nac"?(q=>({lat:q[0],lon:q[1]}))(gc(ori()[2],ori()[3],dst()[3],dst()[4],.5)):centerFor(ori(),dst(),.5),tl=c0.lon+(RM?0:(S.scope=="nac"?3:16)*Math.sin(ts/11000)),ta=c0.lat+(RM?0:(S.scope=="nac"?1.5:5)*Math.sin(ts/15000));G.lon+=(((tl-G.lon+540)%360)-180)*Math.min(1,dt/2600);G.lat+=(ta-G.lat)*Math.min(1,dt/2600)}
   {const b=$("spin");if(b&&b.textContent!="Girar el mundo")b.textContent="Girar el mundo"}const live=G.spin||G.drag,kt=S.scope=="nac"&&!live?Math.max(1.05,Math.min(1.9,2600/Math.max(1,km(ori()[2],ori()[3],dst()[3],dst()[4]))*.42)):.42*ZS.z;G.k*=Math.pow(Math.max(.05,kt)/G.k,Math.min(1,dt/250));if(live){const q=nearest(G);if(q&&q!==G.near){G.near=q;showDest(q,true);if(G.spin)tick1()}}
   if(routeT<1)routeT=Math.min(1,routeT+dt/1200);
-  drawGlobe(cv,G,live||SP?null:ori(),live||SP?null:dst(),null,{k:G.k,cities:true,det:1.5,hov:G.hov,hi:live?(G.near||{})[0]:S.dst,ret:live&&ZS.z<=1.05,draw:io(routeT)})}
+  drawGlobe(cv,G,live||SP?null:ori(),live||SP?null:dst(),null,{k:G.k,cities:true,det:1.5,sty:"glob",hov:G.hov,hi:live?(G.near||{})[0]:S.dst,ret:live&&ZS.z<=1.05,draw:io(routeT)})}
 $("origin").innerHTML=ORI.map(o=>`<option value="${o[0]}">${o[1]} (${o[0]})</option>`).join("");
 $("origin").onchange=e=>{S.ori=e.target.value;save();routeT=0;renderSetup()};
 for(const i of["cH","cM"])$(i).oninput=()=>{S.cust=Math.min(960,(+$("cH").value||0)*60+(+$("cM").value||0));save();renderSetup()};
