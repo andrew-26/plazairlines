@@ -793,7 +793,7 @@ const VAR=()=>{const o=S.fl?S.fl.o:S.pend?S.pend.o:S.ori;return VMAP[o]||"es"};
 const VX={b:{},ld:{},pa:{},gen:0,live:[]};
 function stopVoice(){VX.gen++;VX.q=Promise.resolve();VX.n=0;for(const s of VX.live){try{s.stop()}catch(e){}}VX.live=[];try{speechSynthesis.cancel()}catch(e){}try{if(JET&&JET.bus)ramp(JET.bus.gain,1,.4);if(TA)ramp(TA.g.gain,1,.6)}catch(e){}}
 addEventListener("pagehide",stopVoice);
-const XVER=1,VVER={ko:1,ca:10,va:10,ba:10,eu:10,gl:10};
+const XVER=2,VVER={ko:2,ca:10,va:10,ba:10,eu:10,gl:10};
 function vload1(v){if(VX.ld[v])return VX.ld[v];VX.ld[v]=Promise.all([fetch("voz_"+v+".json?v="+(VVER[v]||9)).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch("voz_"+v+".mp3?v="+(VVER[v]||9)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})]).then(([i,b])=>{VX.b[v]={idx:i,bytes:b,dec:{}};
   // extra clips added after the main sprite (new destinations, steward); optional
   Promise.all([fetch("voz_"+v+"_x.json?v="+XVER).then(r=>r.ok?r.json():null),fetch("voz_"+v+"_x.mp3?v="+XVER).then(r=>r.ok?r.arrayBuffer():null)]).then(([xi,xb])=>{if(xi&&xb)VX.b[v].x={idx:xi,bytes:xb}}).catch(()=>{});return true}).catch(()=>{VX.ld[v]=null;return false});return VX.ld[v]}
@@ -821,13 +821,15 @@ function aptChime(){if(!AC)return;const t=AC.currentTime,pa=paChain("apt");[[659
 // keys: "L:clip" local language (es / an / ca), "E:clip" english; "|" short pause, "||" long pause
 // one announcement at a time: later ones wait their turn; stopVoice() empties the queue
 VX.q=Promise.resolve();VX.n=0;
-function announce2(keys,txt,opt){opt=opt||{};if(opt.ifIdle&&VX.n>0)return Promise.resolve();const G=VX.gen;VX.n++;
+function announce2(keys,txt,opt){opt=opt||{};
+  // flights to Pyongyang: the cabin speaks the local language and Korean only, no English
+  if(!opt.apt&&S.fl&&S.fl.d=="FNJ"&&keys.some(k=>k[0]=="E")){const o=[];for(const k of keys.filter(k=>k[0]!="E")){if(k[0]=="|"&&(!o.length||o[o.length-1][0]=="|")){if(k=="||"&&o.length)o[o.length-1]="||";continue}o.push(k)}while(o.length&&o[o.length-1][0]=="|")o.pop();keys=o;txt=[txt[0],""]}if(opt.ifIdle&&VX.n>0)return Promise.resolve();const G=VX.gen;VX.n++;
   const p=VX.q.then(()=>G==VX.gen?annRun(keys,txt,opt):null).catch(()=>{}).then(()=>{if(G==VX.gen)VX.n=Math.max(0,VX.n-1)});VX.q=p;return p}
 async function annRun(keys,txt,opt){audio();if(!AC)return;const GEN=VX.gen;const apt=opt.apt;if(opt.chime!==false){apt?aptChime():chime(opt.chime||2)}if(!voiceOn())return;const ok=await vload();await new Promise(r=>setTimeout(r,opt.chime===false?200:apt?2300:1500));if(GEN!=VX.gen)return;
   if(!ok){say(txt[0],txt[1]);return}
   const pa=paChain(apt?"apt":"cab"),V=VAR();let t=AC.currentTime+.25;const hiss=apt?null:micClick(t-.1);if(hiss)VX.live.push(hiss.h);if(hiss){hiss.hg.gain.setValueAtTime(0,t-.1);hiss.hg.gain.linearRampToValueAtTime(.012,t)}
   if(JET&&JET.bus&&!apt){ramp(JET.bus.gain,.45,.4)}if(TA&&apt)ramp(TA.g.gain,.55,.6);
-  if(keys.some(k=>k[0]=="K"))await vload1("ko");const CL={};await Promise.all(keys.filter(k=>k[0]!="|").map(k=>{const [l,n]=k.split(":");return clipBuf(l=="E"?"en":l=="K"?"ko":V,n).then(x=>{CL[k]=x})}));if(GEN!=VX.gen){if(hiss)try{hiss.h.stop()}catch(e){}return}if(t<AC.currentTime+.05)t=AC.currentTime+.1;
+  if(keys.some(k=>k[0]=="K"))await vload1("ko");if(keys.some(k=>k[0]=="S"))await vload1("es");const CL={};await Promise.all(keys.filter(k=>k[0]!="|").map(k=>{const [l,n]=k.split(":");return clipBuf(l=="E"?"en":l=="K"?"ko":l=="S"?"es":V,n).then(x=>{CL[k]=x})}));if(GEN!=VX.gen){if(hiss)try{hiss.h.stop()}catch(e){}return}if(t<AC.currentTime+.05)t=AC.currentTime+.1;
   for(const k of keys){if(k=="|"){t+=.5+Math.random()*.15;continue}if(k=="||"){t+=1.1+Math.random()*.3;continue}const x=CL[k];if(!x)continue;const s=AC.createBufferSource();s.__k=k;s.buffer=x.buf;s.playbackRate.value=opt.rate||1;s.connect(pa);VX.live.push(s);s.onended=()=>{VX.live=VX.live.filter(z=>z!==s)};s.start(t,x.st,x.dur);t+=(x.dur+.12+Math.random()*.08)/(opt.rate||1)}
   if(hiss){hiss.hg.gain.setValueAtTime(.012,t);hiss.hg.gain.linearRampToValueAtTime(0,t+.05);hiss.h.stop(t+.1)}setTimeout(()=>{if(GEN!=VX.gen)return;try{if(!apt)micClick(AC.currentTime);if(JET&&JET.bus)ramp(JET.bus.gain,1,.8);if(TA)ramp(TA.g.gain,1,1.2)}catch(e){}},(t-AC.currentTime)*1000+60);
   const end=Date.now()+(t-AC.currentTime)*1000+250;return new Promise(r=>{const iv=setInterval(()=>{if(GEN!=VX.gen||Date.now()>=end){clearInterval(iv);r()}},100)})}
@@ -1445,15 +1447,16 @@ function stampSnd(){if(!AC)return;try{const t=AC.currentTime;burst(t,.05,900,.5)
 function borderCheck(F,d,done){const kind=borderKind(d);if(!kind){done();return}
   const host=$("ann"),N=5;let i=0,ok=0,set=null;stopVoice();
   const T=kind=="us"?{cls:"bd us",k:"Control de fronteras · Llegadas internacionales",h:"Formulario de entrada a Estados Unidos",
-      intro:`Antes de pasar el control, el agente de inmigración revisa tu formulario. Este año no te pregunta si piensas atentar contra el presidente ni si has sido miembro de una organización criminal: te hace ${N} preguntas sobre lo que has estudiado en el vuelo.`,
+      intro:`El agente de inmigración no te hace las preguntas de siempre: te hará ${N} preguntas sobre lo que has estudiado en el vuelo.`,
       ok:"ADMITIDO",okTx:"Bienvenido a Estados Unidos. El agente sella tu pasaporte.",bad:"ADMITIDO CON AVISO",badTx:"El agente te deja pasar, pero te recomienda repasar el tema antes del próximo viaje.",btn:"Entregar el formulario"}
     :{cls:"bd kp",k:"Control de protocolo · Aeropuerto Internacional de Sunan",h:"Verificación protocolaria de conocimientos",
-      intro:`Por protocolo, todo visitante debe demostrar ante el oficial que ha aprovechado el viaje. El oficial anota cada respuesta en su cuaderno con mucha seriedad. Responde a las ${N} preguntas para completar el trámite.`,
+      intro:`Por protocolo, el oficial comprueba lo que has estudiado durante el viaje. Responde a sus ${N} preguntas.`,
       ok:"TRÁMITE COMPLETADO",okTx:"El oficial asiente, cierra el cuaderno y te devuelve el pasaporte.",bad:"TRÁMITE COMPLETADO · CON OBSERVACIONES",badTx:"El oficial anota «debe repasar» en su cuaderno y te devuelve el pasaporte.",btn:"Comenzar la verificación"};
   const head=()=>`<div class="k">${T.k}</div><h2 style="font-size:clamp(24px,3.6vw,32px)">${T.h}</h2>`;
   const form=()=>`<div class="bdf"><div><span>Apellidos y nombre</span><b>${esc(F.pax||S.pax||"—")}</b></div><div><span>Vuelo</span><b>PZ ${F.no}</b></div><div><span>Procedencia</span><b>${esc(O(F.o)[1])} (${F.o})</b></div><div><span>Motivo del viaje</span><b>Estudio</b></div><div style="grid-column:1/-1"><span>Materia estudiada a bordo</span><b>${esc(F.subj||"Estudio libre")}</b></div></div>`;
   let card=null;const draw=h=>{if(!card||!host.contains(card)){host.innerHTML=`<div class="card ${T.cls}"></div>`;card=host.querySelector(".card")}card.innerHTML=h;host.classList.add("on");card.scrollTop=0};
   const start=()=>{draw(head()+form()+`<p class="es" style="font-size:15px">${T.intro}</p><p class="note bdload" style="color:#6a7484">Preparando el formulario…</p>`);
+    announce2(kind=="us"?["S:imm_us","|","E:imm_us"]:["S:imm_kp","|","K:imm_kp"],[kind=="us"?"Bienvenido. Antes de entrar en Estados Unidos, responda a unas preguntas sobre lo que ha estudiado durante el vuelo.":"Por protocolo, todo visitante debe demostrar lo que ha estudiado durante el viaje. Responda a las preguntas, por favor.",""],{apt:1,chime:false});
     qbLoad().then(j=>{if(!j){draw(head()+form()+`<p class="es" style="font-size:15px">No se ha podido cargar el cuestionario. Pasas sin preguntas esta vez.</p><div class="belt"><button class="btn pri" id="bdGo" style="flex:1">Continuar</button></div>`);$("bdGo").onclick=()=>finish(true);return}
       set=pickQs(tcOf(F),N);if(!set.qs.length){finish(true);return}
       const tc=tcOf(F),tn=tc&&tc!="*"?`${tc[0]=="g"?"Tema "+tc.slice(1)+" · SS General":tc[0]=="e"?"Tema "+tc.slice(1)+" · SS Específico":"Supuesto "+tc.slice(1)}${TTL[tc]?" · "+TTL[tc]:""}`:"todo el temario";
