@@ -439,7 +439,7 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--sky
     </form>
   </div>
   <div class="pp" id="passport"></div>
-  <p class="note credits" style="text-align:center;opacity:.6;font-size:11px;margin-top:18px">Mapas: NASA Blue Marble y Black Marble · Voces sintéticas: castellano, Piper (miro, CC BY-NC-SA 4.0; sharvard); inglés, Kokoro (Apache 2.0); catalán, valenciano y mallorquín, Matxa TTS del Projecte AINA (BSC, GPL 3.0, uso no comercial); euskera, voces Antton y Maider de itzune con datos de HiTZ (Apache 2.0, CC BY 4.0); gallego, Celtia y Brais del Proxecto Nós (Universidade de Santiago de Compostela, Apache 2.0) · Uso personal, sin fines comerciales.</p>
+  <p class="note credits" style="text-align:center;opacity:.6;font-size:11px;margin-top:18px">Mapas: NASA Blue Marble y Black Marble · Voces sintéticas: castellano, Piper (miro, CC BY-NC-SA 4.0; sharvard); inglés, Kokoro (Apache 2.0); catalán, valenciano y mallorquín, Matxa TTS del Projecte AINA (BSC, GPL 3.0, uso no comercial); euskera, voces Antton y Maider de itzune con datos de HiTZ (Apache 2.0, CC BY 4.0); gallego, Celtia y Brais del Proxecto Nós (Universidade de Santiago de Compostela, Apache 2.0); coreano, SNAP Piper Korean (Apache 2.0) · Preguntas: juego «Carrera en la Administración» · Uso personal, sin fines comerciales.</p>
 </div>
 
 <div class="view" id="vTerm">
@@ -793,7 +793,7 @@ const VAR=()=>{const o=S.fl?S.fl.o:S.pend?S.pend.o:S.ori;return VMAP[o]||"es"};
 const VX={b:{},ld:{},pa:{},gen:0,live:[]};
 function stopVoice(){VX.gen++;VX.q=Promise.resolve();VX.n=0;for(const s of VX.live){try{s.stop()}catch(e){}}VX.live=[];try{speechSynthesis.cancel()}catch(e){}try{if(JET&&JET.bus)ramp(JET.bus.gain,1,.4);if(TA)ramp(TA.g.gain,1,.6)}catch(e){}}
 addEventListener("pagehide",stopVoice);
-const XVER=1,VVER={ca:10,va:10,ba:10,eu:10,gl:10};
+const XVER=1,VVER={ko:1,ca:10,va:10,ba:10,eu:10,gl:10};
 function vload1(v){if(VX.ld[v])return VX.ld[v];VX.ld[v]=Promise.all([fetch("voz_"+v+".json?v="+(VVER[v]||9)).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch("voz_"+v+".mp3?v="+(VVER[v]||9)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})]).then(([i,b])=>{VX.b[v]={idx:i,bytes:b,dec:{}};
   // extra clips added after the main sprite (new destinations, steward); optional
   Promise.all([fetch("voz_"+v+"_x.json?v="+XVER).then(r=>r.ok?r.json():null),fetch("voz_"+v+"_x.mp3?v="+XVER).then(r=>r.ok?r.arrayBuffer():null)]).then(([xi,xb])=>{if(xi&&xb)VX.b[v].x={idx:xi,bytes:xb}}).catch(()=>{});return true}).catch(()=>{VX.ld[v]=null;return false});return VX.ld[v]}
@@ -827,7 +827,7 @@ async function annRun(keys,txt,opt){audio();if(!AC)return;const GEN=VX.gen;const
   if(!ok){say(txt[0],txt[1]);return}
   const pa=paChain(apt?"apt":"cab"),V=VAR();let t=AC.currentTime+.25;const hiss=apt?null:micClick(t-.1);if(hiss)VX.live.push(hiss.h);if(hiss){hiss.hg.gain.setValueAtTime(0,t-.1);hiss.hg.gain.linearRampToValueAtTime(.012,t)}
   if(JET&&JET.bus&&!apt){ramp(JET.bus.gain,.45,.4)}if(TA&&apt)ramp(TA.g.gain,.55,.6);
-  const CL={};await Promise.all(keys.filter(k=>k[0]!="|").map(k=>{const [l,n]=k.split(":");return clipBuf(l=="E"?"en":V,n).then(x=>{CL[k]=x})}));if(GEN!=VX.gen){if(hiss)try{hiss.h.stop()}catch(e){}return}if(t<AC.currentTime+.05)t=AC.currentTime+.1;
+  if(keys.some(k=>k[0]=="K"))await vload1("ko");const CL={};await Promise.all(keys.filter(k=>k[0]!="|").map(k=>{const [l,n]=k.split(":");return clipBuf(l=="E"?"en":l=="K"?"ko":V,n).then(x=>{CL[k]=x})}));if(GEN!=VX.gen){if(hiss)try{hiss.h.stop()}catch(e){}return}if(t<AC.currentTime+.05)t=AC.currentTime+.1;
   for(const k of keys){if(k=="|"){t+=.5+Math.random()*.15;continue}if(k=="||"){t+=1.1+Math.random()*.3;continue}const x=CL[k];if(!x)continue;const s=AC.createBufferSource();s.__k=k;s.buffer=x.buf;s.playbackRate.value=opt.rate||1;s.connect(pa);VX.live.push(s);s.onended=()=>{VX.live=VX.live.filter(z=>z!==s)};s.start(t,x.st,x.dur);t+=(x.dur+.12+Math.random()*.08)/(opt.rate||1)}
   if(hiss){hiss.hg.gain.setValueAtTime(.012,t);hiss.hg.gain.linearRampToValueAtTime(0,t+.05);hiss.h.stop(t+.1)}setTimeout(()=>{if(GEN!=VX.gen)return;try{if(!apt)micClick(AC.currentTime);if(JET&&JET.bus)ramp(JET.bus.gain,1,.8);if(TA)ramp(TA.g.gain,1,1.2)}catch(e){}},(t-AC.currentTime)*1000+60);
   const end=Date.now()+(t-AC.currentTime)*1000+250;return new Promise(r=>{const iv=setInterval(()=>{if(GEN!=VX.gen||Date.now()>=end){clearInterval(iv);r()}},100)})}
@@ -1432,6 +1432,8 @@ const QB={st:0,q:null};
 function qbLoad(){if(QB.st)return QB.p;QB.st=1;QB.p=fetch("preguntas.json?v=1").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{QB.q=j;QB.st=2;return j}).catch(()=>{QB.st=0;return null});return QB.p}
 // topic code of what the passenger studied, matching the game's topics (g0-g5 general, e1-e5 específico, s1-s4 supuestos)
 function topicCode(){if((S.sk||"opo")!="opo")return null;const b=S.sb||"esp",t=S.st||1;return b=="gen"?"g"+t:b=="esp"?"e"+t:b=="sup"?"s"+t:"*"}
+// topic of a flight: saved on the pass, or read back from the subject text for flights booked before topics were saved
+function tcOf(F){if(F.tc)return F.tc;const s=F.subj||"";let m=s.match(/Tema (\d+) · SS (General|Específico)/);if(m)return(m[2]=="General"?"g":"e")+m[1];m=s.match(/Supuesto (\d+)/);if(m)return"s"+m[1];if(/^Repaso/.test(s))return"*";return topicCode()}
 function borderKind(d){return d[0]=="FNJ"?"kp":d[2]=="Estados Unidos"?"us":null}
 function pickQs(tc,n){const all=QB.q||[];let P=tc&&tc!="*"?all.filter(q=>q[0]==tc):[];let note="";
   if(P.length<n){if(tc&&tc!="*"){const pre=tc[0];const near=all.filter(q=>q[0][0]==pre);note=P.length?"":(near.length?"Aún no hay preguntas de ese tema: te pregunto del resto del bloque.":"")
@@ -1453,8 +1455,9 @@ function borderCheck(F,d,done){const kind=borderKind(d);if(!kind){done();return}
   let card=null;const draw=h=>{if(!card||!host.contains(card)){host.innerHTML=`<div class="card ${T.cls}"></div>`;card=host.querySelector(".card")}card.innerHTML=h;host.classList.add("on");card.scrollTop=0};
   const start=()=>{draw(head()+form()+`<p class="es" style="font-size:15px">${T.intro}</p><p class="note bdload" style="color:#6a7484">Preparando el formulario…</p>`);
     qbLoad().then(j=>{if(!j){draw(head()+form()+`<p class="es" style="font-size:15px">No se ha podido cargar el cuestionario. Pasas sin preguntas esta vez.</p><div class="belt"><button class="btn pri" id="bdGo" style="flex:1">Continuar</button></div>`);$("bdGo").onclick=()=>finish(true);return}
-      set=pickQs(F.tc,N);if(!set.qs.length){finish(true);return}
-      draw(head()+form()+`<p class="es" style="font-size:15px">${T.intro}</p>${set.note?`<p class="note" style="color:#8a5a00">${esc(set.note)}</p>`:""}<div class="belt"><button class="btn pri" id="bdGo" style="flex:1">${T.btn}</button></div>`);$("bdGo").onclick=()=>{audio();ask()}})};
+      set=pickQs(tcOf(F),N);if(!set.qs.length){finish(true);return}
+      const tc=tcOf(F),tn=tc&&tc!="*"?`${tc[0]=="g"?"Tema "+tc.slice(1)+" · SS General":tc[0]=="e"?"Tema "+tc.slice(1)+" · SS Específico":"Supuesto "+tc.slice(1)}${TTL[tc]?" · "+TTL[tc]:""}`:"todo el temario";
+      draw(head()+form()+`<p class="es" style="font-size:15px">${T.intro}</p><p class="note" style="color:#3a4656">Preguntas sobre: <b>${esc(tn)}</b></p>${set.note?`<p class="note" style="color:#8a5a00">${esc(set.note)}</p>`:""}<div class="belt"><button class="btn pri" id="bdGo" style="flex:1">${T.btn}</button></div>`);$("bdGo").onclick=()=>{audio();ask()}})};
   const ask=()=>{const q=set.qs[i];const ord=q[2].map((_,j)=>j);for(let a=ord.length-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[ord[a],ord[b]]=[ord[b],ord[a]]}
     draw(head()+`<div class="bdq"><div class="bdn">Pregunta ${i+1} de ${set.qs.length}</div><p class="bdt">${esc(q[1])}</p><div class="bdo">${ord.map((j,n)=>`<button type="button" data-j="${j}"><i>${"ABCD"[n]}</i><span>${esc(q[2][j])}</span></button>`).join("")}</div><div id="bdx"></div></div>`);
     host.querySelector(".bdo").onclick=e=>{const b=e.target.closest("button[data-j]");if(!b||b.parentNode.dataset.done)return;b.parentNode.dataset.done=1;const j=+b.dataset.j,good=j==q[3];if(good)ok++;
@@ -1468,6 +1471,8 @@ function borderCheck(F,d,done){const kind=borderKind(d);if(!kind){done();return}
   const finish=(x,a,n)=>{F.imm={k:kind,ok:a||0,n:n||0};done()};
   start()}
 let CART=0;
+// Korean is added to the cabin announcements on flights to Pyongyang
+const KOR=(d,k)=>d[0]=="FNJ"?["||",...k]:[];
 // ---------- welcome & take-off ----------
 const greet=h=>h>=6&&h<14?["Buenos días","Good morning"]:h>=6&&h<21?["Buenas tardes","Good afternoon"]:["Buenas noches","Good evening"];
 function welcome(){const F=S.fl,o=O(F.o),d=D(F.d),T=tot(F),h=hourIn(new Date(),OTZ(F.o));setSky(h);SV.far.setAttribute("d",hills(F.no));SV.city.innerHTML="";scene("gate",0);
@@ -1476,7 +1481,7 @@ function welcome(){const F=S.fl,o=O(F.o),d=D(F.d),T=tot(F),h=hourIn(new Date(),O
   const en=`Ladies and gentlemen, this is your captain speaking. Welcome aboard this Plaza Airlines flight to ${d[8]}. Please fasten your seatbelts and switch your phone to flight mode. We wish you a pleasant flight.`;
   $("ann").innerHTML=`<div class="card"><div class="k"><i class="live2"></i>Interfono · Vuelo PZ ${F.no} · Asiento ${F.seat}</div><h2>Bienvenido a bordo</h2><p class="es">${esc(es)}</p><p class="en">${esc(en)}</p>
    <div class="belt"><button class="btn pri" id="takeoff" style="flex:1 1 260px">Abrocharme el cinturón y despegar</button><button class="btn" id="cancelB" style="flex:0 1 auto;color:#13202f;background:#eef2f7;border-color:#d8dee6">Volver</button></div></div>`;
-  $("ann").classList.add("on");audio();thrust(.12,2);termAmb(false);const wk=["L:g_"+gk,"L:wel_"+d[0],"|","L:wel2","||","E:g_"+gk,"E:wel_"+d[0],"|","E:wel2"];announce2(wk,[es,en]);fillTx(wk);
+  $("ann").classList.add("on");audio();thrust(.12,2);termAmb(false);const wk=["L:g_"+gk,"L:wel_"+d[0],"|","L:wel2","||","E:g_"+gk,"E:wel_"+d[0],"|","E:wel2",...KOR(d,["K:wel_FNJ"])];announce2(wk,[es,en]);fillTx(wk);
   $("cancelB").onclick=()=>{S.pend=S.fl;S.pend.again=1;S.fl=null;S.view="pass";save();hideScene();thrust(0,1);show()};
   $("takeoff").onclick=async()=>{audio();try{speechSynthesis.cancel()}catch(e){}stopVoice();$("ann").classList.remove("on");$("cap").style.opacity=1;$("cap").textContent="Rodando hacia la pista · cabina preparada";
     thrust(.2,2);roll(5);ptu();await announce2(["L:crew","|","E:crew"],["Tripulación de cabina, preparados para el despegue.","Cabin crew, prepare for take-off."],{chime:1});
@@ -1509,7 +1514,7 @@ function drawSky(cv,h,dt,phase){const w=cv.clientWidth,hh=cv.clientHeight;if(!w)
   const bl=(performance.now()%1200)<80||((performance.now()-160)%1200)<60;x.fillStyle="#ff3b3b";x.beginPath();x.arc(-w*.93,-hh*.4,2.5,0,7);x.fill();if(bl){g=x.createRadialGradient(-w*.93,-hh*.4,0,-w*.93,-hh*.4,40);g.addColorStop(0,"#ffffffee");g.addColorStop(1,"#ffffff00");x.fillStyle=g;x.fillRect(-w,-hh,w,hh)}
   x.restore()}
 // transcript of what the PA says, in the language actually spoken
-function fillTx(keys){vload().then(ok=>{if(!ok)return;const V=VAR(),L=[],E=[];for(const k of keys){if(k[0]=="|")continue;const [l,n]=k.split(":"),B=VX.b[l=="E"?"en":V],c=B&&B.idx[n];if(c&&c[2])(l=="E"?E:L).push(c[2])}
+function fillTx(keys){vload().then(ok=>{if(!ok)return;const V=VAR(),L=[],E=[];for(const k of keys){if(k[0]=="|")continue;const [l,n]=k.split(":"),B=VX.b[l=="E"?"en":V],c=B&&(B.idx[n]||(B.x&&B.x.idx[n]));if(l=="K")continue;if(c&&c[2])(l=="E"?E:L).push(c[2])}
   const a=document.querySelector("#ann .es"),b=document.querySelector("#ann .en");if(a&&L.length)a.textContent=L.join(" ");if(b&&E.length)b.textContent=E.join(" ")})}
 // ---------- flight ----------
 const el=F=>F.start?(F.hold||Date.now())-F.start-F.off:0;
@@ -1559,7 +1564,7 @@ function wxIcon(w){const sun=w.night?`<circle cx="30" cy="26" r="14" fill="#e9e4
 function arrive(early){const F=S.fl;if(!F)return;try{wl&&wl.release()}catch(e){}const d=D(F.d);F.phase="landing";save();
   const now=new Date(),lh=hourIn(now,d[5]);setSky(lh);const sk=skyline(F.no+1);SV.far.setAttribute("d",sk[0]);SV.city.innerHTML=`<g fill="#ffd98a" opacity="${SV.night>.4?1:.25}">${sk[1]}</g>`;SV.bld.innerHTML="";
   if(!early)F.done=studyMin(F);audio();thrust(.3,4);airGain(.08,3);
-  announce2(["L:des_"+d[0],"|","L:des2","||","E:des_"+d[0],"|","E:des2"],[`Señoras y señores, iniciamos el descenso hacia ${d[1]}. Por favor, abróchense el cinturón y guarden sus apuntes.`,`Ladies and gentlemen, we have started our descent into ${d[8]}.`]);
+  announce2(["L:des_"+d[0],"|","L:des2","||","E:des_"+d[0],"|","E:des2",...KOR(d,["K:des_FNJ"])],[`Señoras y señores, iniciamos el descenso hacia ${d[1]}. Por favor, abróchense el cinturón y guarden sus apuntes.`,`Ladies and gentlemen, we have started our descent into ${d[8]}.`]);
   runScene("ld",20000,[[0,`Iniciando el descenso hacia ${d[1]}`],[.12,"Atravesando las nubes"],[.3,"Flaps y tren de aterrizaje fuera"],[.5,"Aproximación final"],[.6,"Toma de contacto"],[.72,`Bienvenido a ${d[1]} · rodando hasta la puerta`]],
     [[.26,()=>hydraulic(3)],[.3,()=>{gearThunk();thrust(.34,2);airGain(.22,2)}],[.38,()=>announce2(["L:crewl","|","E:crewl"],["Tripulación de cabina, a sus puestos para el aterrizaje.","Cabin crew, seats for landing."],{chime:1,ifIdle:1})],[.6,()=>{touchdown();airGain(.05,2);setTimeout(()=>thrust(.95,.8),700)}],[.7,()=>{thrust(.18,3);roll(4)}]],()=>{thrust(.06,3);setTimeout(()=>thrust(0,3),3000);landed()})}
 function landed(){const F=S.fl;if(!F)return;F.phase="arrived";save();const d=D(F.d),now=new Date(),w=weather(F,d,now),lt=fmtT(now,d[5]),full=!F.early;scene("ld",1);
@@ -1574,9 +1579,9 @@ function landed(){const F=S.fl;if(!F)return;F.phase="arrived";save();const d=D(F
   $("ann").classList.add("on");audio();chime(1);document.title=`Aterrizado en ${d[1]} · Vuelo de estudio`;
   const hh=hourIn(now,d[5]),mm=+fmtT(now,d[5]).slice(3,5);let q=Math.round(mm/15),H=hh;if(q==4){q=0;H=(H+1)%24}
   const tc=Math.max(-20,Math.min(45,w.t));
-  const keys=["L:arr_"+d[0],...(full?[]:["L:early"]),"|","L:tm_"+H+"_"+q,"L:tp_"+tc,"|","L:s_"+w.sk,"L:r_"+w.rk,"||","L:bye","||","E:arr_"+d[0],"|","E:tm_"+H+"_"+q,"E:tp_"+tc,"E:s_"+w.sk,"E:r_"+w.rk,"|","E:bye"];fillTx(keys);
-  const ff=full?fanfare(.9):0;if(!ff)setTimeout(()=>chime(1),900);setTimeout(()=>{if(S.fl===F&&F.phase=="arrived")announce2(keys,[es,en],{chime:ff?false:3})},ff?ff*1000+1400:2200);$("replay").onclick=()=>{stopVoice();announce2(keys,[es,en])};
-  $("landOk").onclick=()=>{stopVoice();borderCheck(F,d,()=>{const fr=F.early?Math.min(1,F.frac||0):1;LOG.unshift({d:F.d,o:F.o,km:Math.round(F.km*fr),min:Math.round(F.done||0),subj:F.subj,at:Date.now(),full,imm:F.imm||null});ls.set("ve.log",LOG.slice(0,300));
+  const keys=["L:arr_"+d[0],...(full?[]:["L:early"]),"|","L:tm_"+H+"_"+q,"L:tp_"+tc,"|","L:s_"+w.sk,"L:r_"+w.rk,"||","L:bye","||","E:arr_"+d[0],"|","E:tm_"+H+"_"+q,"E:tp_"+tc,"E:s_"+w.sk,"E:r_"+w.rk,"|","E:bye",...KOR(d,["K:arr_FNJ","|","K:bye"])];fillTx(keys);
+  const ff=full?fanfare(.9):0;if(!ff)setTimeout(()=>chime(1),900);setTimeout(()=>{if(S.fl===F&&F.phase=="arrived"&&!F.left)announce2(keys,[es,en],{chime:ff?false:3})},ff?ff*1000+1400:2200);$("replay").onclick=()=>{if(F.left)return;stopVoice();announce2(keys,[es,en])};
+  $("landOk").onclick=()=>{F.left=1;stopVoice();borderCheck(F,d,()=>{stopVoice();const fr=F.early?Math.min(1,F.frac||0):1;LOG.unshift({d:F.d,o:F.o,km:Math.round(F.km*fr),min:Math.round(F.done||0),subj:F.subj,at:Date.now(),full,imm:F.imm||null});ls.set("ve.log",LOG.slice(0,300));
     S.fl=null;S.view="setup";save();hideScene();thrust(0,1);document.title="Vuelo de estudio";stampNew=1;show();setTimeout(()=>{$("passport").scrollIntoView({behavior:RM?"auto":"smooth"})},300)})}}
 $("hold").onclick=()=>{const F=S.fl;if(!F||F.phase!="air")return;if(F.hold){F.off+=Date.now()-F.hold;F.hold=null;announce2(["L:res","|","E:res"],["Reanudamos el vuelo. Volvemos al estudio.","We are resuming our flight."],{chime:1})}else{F.hold=Date.now();announce2(["L:pau","|","E:pau"],["Hacemos una breve pausa.","We are taking a short break."],{chime:1})}$("hold").textContent=F.hold?"Reanudar vuelo":"Pausar vuelo";save();tick()};
 $("skip").onclick=()=>{const F=S.fl;if(!F||F.phase!="air")return;const[i,a,e]=cur(F);if(i<F.plan.length){F.off-=(a+F.plan[i][1]-e)*6e4+50;save();tick()}};

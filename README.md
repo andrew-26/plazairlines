@@ -33,6 +33,7 @@ La megafonía habla en el idioma del aeropuerto de salida y siempre también en 
 - Catalán, valenciano y mallorquín: Matxa TTS del Projecte AINA (Barcelona Supercomputing Center), GPL 3.0, uso no comercial.
 - Euskera: voces Antton y Maider de itzune, con datos de HiTZ (Apache 2.0, CC BY 4.0).
 - Gallego: Celtia y Brais del Proxecto Nós, Universidade de Santiago de Compostela (Apache 2.0).
+- Coreano (vuelos a Pionyang): SNAP Piper Korean de softguy777 en Hugging Face (Apache 2.0).
 
 Uso personal, sin fines comerciales.
 
