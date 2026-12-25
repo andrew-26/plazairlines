@@ -1175,7 +1175,7 @@ function termKeys(F,kind){const L=k=>"L:"+k,E=k=>"E:"+k;
   if(kind=="mid"){const k=hsh(F.no+"m")%2?"apt_bag":"apt_smk";return[L(k),"||",E(k)]}
   return[L("apt_imm"),L("cn_"+F.d),L("gt_"+F.d),"||",E("apt_imm"),E("cn_"+F.d),E("gt_"+F.d)]}
 function termTx(F,kind){const d=D(F.d);return kind=="in"?[`Plaza Airlines anuncia la salida de su vuelo con destino ${d[1]}. Embarque por la puerta ${F.gate}. El embarque comenzará en aproximadamente cinco minutos.`,`Plaza Airlines announces the departure of its flight to ${d[8]}, gate ${F.gate}. Boarding will begin in approximately five minutes.`]:kind=="mid"?["Se recuerda a los señores pasajeros que no deben dejar su equipaje desatendido.","Please do not leave your baggage unattended."]:[`Plaza Airlines. Último aviso para los pasajeros de su vuelo con destino ${d[1]}. Embarque por la puerta ${F.gate}.`,`Final boarding call for Plaza Airlines flight to ${d[8]}, gate ${F.gate}.`]}
-function enterTerm(){const F=S.pend;if(!F)return;if(!F.callAt){F.callAt=Date.now()+WAIT;F.made=Date.now()}F.pa=F.pa||{};const d=D(F.d);
+function enterTerm(){const F=S.pend;if(!F)return;wake();if(!F.callAt){F.callAt=Date.now()+WAIT;F.made=Date.now()}F.pa=F.pa||{};const d=D(F.d);
   $("tGateL").textContent=F.gate[0];$("tGateN").textContent=F.gate.slice(1);$("tGateFl").textContent="PZ "+F.no;$("tGateD").innerHTML=`${esc(d[1])}<small>${esc(d[2])} · salida ${fmtT(new Date(F.callAt+15*6e4),OTZ(F.o))}</small>`;$("sgGates").textContent=F.gate;
   TF.timers.forEach(clearInterval);TF.timers=[];$("tRows").innerHTML="";paintBoard(F,0);audio();termAmb(true);clearInterval(TT);TT=setInterval(termTick,1000);termTick()}
 async function termPA(F,kind){F.pa[kind]=1;save();$("tPa").textContent=kind=="fin"?"Megafonía: embarque inmediato":kind=="in"?"Megafonía: aviso de salida de tu vuelo":"Megafonía: aviso a los pasajeros";await announce2(termKeys(F,kind),termTx(F,kind),{apt:1});$("tPa").textContent="Megafonía del aeropuerto"}
@@ -1305,8 +1305,8 @@ void main(){vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/q-org;vec2 r=vec2(p
     pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,VS));g.attachShader(pr,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))throw g.getProgramInfoLog(pr);g.useProgram(pr);
     const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const l=g.getAttribLocation(pr,"p");g.enableVertexAttribArray(l);g.vertexAttribPointer(l,2,g.FLOAT,false,0,0);
     for(const n of["res","org","rot","sunp","f","h","t","N","S","env","cov","air","term","arid","hz","top","seaN","q","mb","gate","haze","cam1","cam2","edge","eph"])U[n]=g.getUniformLocation(pr,n);
-    cv.addEventListener("webglcontextlost",e=>{e.preventDefault();fail=true});
-    ART.list.tx.forEach((n,i)=>{g.uniform1i(g.getUniformLocation(pr,"T"+i),i);get(n,im=>{const tx=g.createTexture();g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,tx);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,im);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);const an=g.getExtension("EXT_texture_filter_anisotropic");if(an)g.texParameterf(g.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,g.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));ok++})})}catch(e){fail=true;console.log("gnd",e)}}
+    if(!cv._ev){cv._ev=1;cv.addEventListener("webglcontextlost",e=>{e.preventDefault();fail=true});cv.addEventListener("webglcontextrestored",()=>{ok=0;U={};fail=false;init(get)})} // phones drop the context in the background: build it again
+    ART.list.tx.forEach((n,i)=>{g.uniform1i(g.getUniformLocation(pr,"T"+i),i);get(n,im=>{const tx=g.createTexture();g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,tx);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,im);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);const an=g.getExtension("EXT_texture_filter_anisotropic");if(an)g.texParameterf(g.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,g.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));ok++;delete ART.im[n]})})}catch(e){fail=true;console.log("gnd",e)}}
   const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),md=(a,b)=>((a%b)+b)%b;
   // o: origin on screen (ox,oy), pitch in radians, f, h, camX, N, S, haze, cov, env, air, term, segs, sunX
   function draw(x,W,H,o){if(fail||ok<ART.list.tx.length)return false;const q=(W*H>1.1e6?.75:1)*GND.k,w2=Math.round(W*q),h2=Math.round(H*q);if(cv.width!=w2||cv.height!=h2){cv.width=w2;cv.height=h2}
@@ -1315,7 +1315,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/q-org;vec2 r=vec2(p
     g.uniform4f(U.cam1,md(C,2600*50),md(C,23000*100),md(C,2200),md(C,15000));g.uniform4f(U.cam2,md(C,9000),md(C,730000),md(C,144),md(C*.98,3e6));
     const S=(o.segs||[]).slice(-4),e=new Float32Array(16),ph=new Float32Array(8);S.forEach((s,i)=>{const n=s.A<-1e11;e.set([n?0:s.A-C,.55*(wvHash(Math.round(s.A/1000),5)-.5),n?1:0,s.sea?1:0],i*4);ph.set(n?[0,0]:[md(s.A/9000,6.2831853),md(s.A/3000,6.2831853)],i*2)});g.uniform4fv(U.edge,e);g.uniform2fv(U.eph,ph);u1("seaN",S.some(s=>s.sea)?S.length:0);
     if(o.box){const b=o.box.map(v=>Math.round(v*q));g.enable(g.SCISSOR_TEST);g.scissor(Math.max(0,b[0]),Math.max(0,h2-b[3]),Math.max(1,b[2]-Math.max(0,b[0])),Math.max(1,b[3]-b[1]))}else g.disable(g.SCISSOR_TEST);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.drawArrays(g.TRIANGLE_STRIP,0,4);x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.drawImage(cv,0,0,w2,h2,0,0,W,H);x.restore();return true}
-  return{init,draw,k:1,get ready(){return!fail&&ok>=ART.list.tx.length}}})();
+  return{init,draw,cv,k:1,get ready(){return!fail&&ok>=ART.list.tx.length}}})();
 // ---------- painted sprites placed in the world: clouds, mountains, woods, airport, aircraft, vehicles and wing ----------
 const CKN=N=>N>.5?"n":"d",NCL=8;
 const hzF=(x,c,a)=>{x.globalAlpha=a};
@@ -1756,9 +1756,11 @@ function scene(mode,p){if(WV.mode!=mode){if(mode=="to"){ENV.cov=1;ENV.segs=[];if
   const tnow=performance.now();SV.beacon.setAttribute("opacity",Math.floor(tnow/600)%2?1:.15);SV.strobe.setAttribute("opacity",(tnow%1500)<90||((tnow-180)%1500)<70?1:0);
   CL.forEach((c,i)=>{const e=$("cl"+i),x=((c.x-(dash+p*2600)*c.v)%1400+1400)%1400-200,y=c.y+760+cly*c.v*1.6;e.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${c.s})`);e.setAttribute("opacity",cl?.95:0)});
   if(smk>=0){SV.smk.innerHTML=[0,1,2,3].map(i=>{const q=Math.max(0,smk*3-i*.15);if(q<=0||q>1)return"";return`<circle cx="${px-60-i*30-q*80}" cy="${py+46-q*20}" r="${8+q*40}" fill="#cfd6de" opacity="${(1-q)*.7}"/>`}).join("")}else SV.smk.innerHTML=""}
-function runScene(mode,dur,caps,evs,done){$("sc").classList.add("on");$("ann").classList.remove("on");$("cap").style.opacity=1;$("skipAnim").style.display="";const t0=performance.now();let ci=-1,ei=0;
-  if(RM)dur=600;evs=evs||[];SC={mode,done};
-  const step=ts=>{if(!SC||SC.mode!=mode)return;const p=Math.max(0,Math.min(1,(ts-t0)/dur));scene(mode,p);
+function runScene(mode,dur,caps,evs,done){$("sc").classList.add("on");$("ann").classList.remove("on");$("cap").style.opacity=1;$("skipAnim").style.display="";let ci=-1,ei=0,el=0,last=0;wake();
+  evs=evs||[];SC={mode,done};
+  const step=ts=>{if(!SC||SC.mode!=mode)return;
+    // the scene keeps its own clock: if the screen goes off or the phone stalls, it waits and goes on from the same point
+    if(last&&!document.hidden)el+=Math.max(0,Math.min(250,ts-last));last=ts;const p=Math.min(1,el/dur);scene(mode,p);
     while(ei<evs.length&&p>=evs[ei][0]){try{evs[ei][1]()}catch(e){}ei++}
     const k=caps.findIndex((c,i)=>p>=c[0]&&(i==caps.length-1||p<caps[i+1][0]));if(k>=0&&k!=ci){ci=k;$("cap").textContent=caps[k][1]}
     if(p<1)requestAnimationFrame(step);else{SC=null;done()}};requestAnimationFrame(step)}
@@ -1966,6 +1968,7 @@ function wvState(mode,p,dtS){let v=0,h=EYE,pitch=0,bank=0,shake=0,flaps=1,gear=1
     const tb=Math.max(0,vnoise(77,t/26)-.62)/.38;bank=1.9*Math.sin(t/17)+.9*Math.sin(t/7.3);ail=.4*Math.cos(t/7.3);shake=.12+tb*1.6;bump=tb*2.2*Math.sin(t*2.1)*Math.sin(t*.83)}
   else if(mode=="gate"){h=EYE+.4;shake=.05;const s=WV.tx?t-WV.tx:0;if(s>0){v=7.5*sstep(.6,5,s);shake=.15+.35*v/7.5;bump=.5*v/7.5*Math.sin(WV.camX*.7)*Math.sin(WV.camX*.23);flaps=.55*sstep(2,7,s)}else flaps=0}
   else if(mode=="apron"){v=0;h=14;flaps=0;lights=0}
+  if(RM){shake=0;bump=0;bank*=.5} // "reduce motion" on the device: no shaking, but the flight is still shown whole
   let S2={v,h,pitch,bank,shake,flaps,gear,spoil,lights,cov,env,lift,bump,ail};
   // change of scene: glide from the last drawn state instead of jumping
   if(dtS){if(WV.sm!=mode){WV.bl=WV.st1&&WV.sm&&((WV.sm=="to"&&mode=="cruise")||(WV.sm=="gate"&&mode=="to"))?{f:WV.st1,t0:t,d:mode=="cruise"?11:1.6,m:mode=="cruise"&&WV.st1.h>1500?.108*11/Math.log(11000/WV.st1.h):0}:null;WV.sm=mode}
@@ -2037,7 +2040,7 @@ function welcome(){const F=S.fl,o=O(F.o),d=D(F.d),T=tot(F),h=hourIn(new Date(),O
       [[0,()=>thrust(.42,2.2)],[2.8,()=>{thrust(1,3.4);roll(TOL-3.2)}],[TOL,()=>{thrust(.95,2.5);airGain(.2,5)}],[TOL+4,()=>{gearThunk();hydraulic(5)}],[TOL+9,()=>hydraulic(7)],[TOL+18,()=>thrust(.72,6)]].map(([t,f])=>[t/TOS,f]),(skipped)=>{
       scene("cruise",1);$("cap").textContent="Altitud de crucero alcanzada · señal del cinturón apagada";thrust(cabinOn()?.45:0,5,"cruise");
       announce2(["L:cru","|","E:cru"],[`Hemos alcanzado nuestra altitud de crucero. Ya pueden comenzar su sesión de estudio. Buen vuelo.`,`We have reached our cruising altitude. You may start your study session.`],{chime:1});
-      setTimeout(()=>{F.phase="air";WV.fromTO=1;F.start=Date.now();F.off=0;F.hold=null;F.last=0;save();hideScene();show()},RM||skipped?400:8000)})}}
+      setTimeout(()=>{F.phase="air";WV.fromTO=1;F.start=Date.now();F.off=0;F.hold=null;F.last=0;save();hideScene();show()},skipped?400:8000)})}}
 // ---------- window sky (canvas) ----------
 const SPR={};function sprites(){if(SPR.d)return;for(const [k,top,bot] of [["d","#ffffff","#c9d5e4"],["n","#7f8db0","#323d5c"],["s","#ffe1cf","#c49aa6"]]){SPR[k]=[0,1,2].map(v=>{const c=document.createElement("canvas");c.width=420;c.height=220;const x=c.getContext("2d"),r=rnd(v*31+7);
   for(let i=0;i<26;i++){const cx=40+r()*340,cy=130+r()*50-(cx>120&&cx<300?30*r():0),rr=22+r()*36,g=x.createRadialGradient(cx,cy-rr*.4,rr*.1,cx,cy,rr);g.addColorStop(0,top);g.addColorStop(1,bot);x.fillStyle=g;x.beginPath();x.arc(cx,cy,rr,0,7);x.fill()}return c})}}
@@ -2068,7 +2071,7 @@ const el=F=>F.start?(F.hold||Date.now())-F.start-F.off:0;
 function cur(F){const e=el(F)/6e4;let a=0;for(let i=0;i<F.plan.length;i++){if(e<a+F.plan[i][1])return[i,a,e];a+=F.plan[i][1]}return[F.plan.length,a,e]}
 const NAMES={s:"En crucero · estudiando",p:"Servicio de bebidas · pausa",l:"Servicio de comidas · pausa larga"};
 const mmss=ms=>{ms=Math.max(0,Math.ceil(ms/1e3));const h=Math.floor(ms/3600),m=Math.floor(ms%3600/60),s=ms%60;return(h?h+":"+String(m).padStart(2,"0"):String(m))+":"+String(s).padStart(2,"0")};
-let wl=null;const wake=async()=>{try{wl=await navigator.wakeLock.request("screen")}catch(e){}};
+let wl=null;const wake=async()=>{try{if(!wl||wl.released)wl=await navigator.wakeLock.request("screen")}catch(e){}};
 const posAt=F=>{const T=tot(F),t=Math.min(1,el(F)/6e4/T),o=O(F.o),d=D(F.d);return[t,gc(o[2],o[3],d[3],d[4],t)]};
 const utcH=()=>{const n=new Date();return n.getUTCHours()+n.getUTCMinutes()/60};
 let IZ=0,ZM=1,MK=0;
@@ -2154,7 +2157,7 @@ function show(){clearInterval(timer);stopVoice();if((S.view=="pass"||S.view=="te
   scrollTo(0,0)}
 function loop(ts){requestAnimationFrame(loop);const dt=Math.min(100,ts-(prevTs||ts));prevTs=ts;if(document.hidden)return;
   if(S.view!="flight")bgFrame(ts);if(S.view=="setup")setupFrame(ts,dt);else if(S.view=="flight")flightFrame(ts,dt);else if(S.view=="term")termFrame(ts)}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.view=="flight"&&S.fl&&S.fl.phase=="air"){tick();wake()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(S.view=="flight"||S.view=="term")wake();if(S.view=="flight"&&S.fl&&S.fl.phase=="air")tick()});
 VOL=ls.get("ve.vol",.7);$("vol").value=Math.round(VOL*100);
 const start=d=>{if(d&&d.S)S=Object.assign(S,d.S);show();requestAnimationFrame(loop);setTimeout(artLoad,S.fl||S.pend?50:1800)};
 window.claude?.hot?.snapshot?.(()=>({S}));
