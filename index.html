@@ -482,7 +482,7 @@ body.fly #hdrInfo{color:#5b6675}body.fly.nite #hdrInfo{color:#a3b1c4}
     </form>
   </div>
   <div class="pp" id="passport"></div>
-  <p class="note credits" style="text-align:center;opacity:.6;font-size:11px;margin-top:18px">Mapas: NASA Blue Marble y Black Marble · Voces sintéticas: castellano, Piper (miro, CC BY-NC-SA 4.0; sharvard); inglés, Kokoro (Apache 2.0); catalán, valenciano y mallorquín, Matxa TTS del Projecte AINA (BSC, GPL 3.0, uso no comercial); euskera, voces Antton y Maider de itzune con datos de HiTZ (Apache 2.0, CC BY 4.0); gallego, Celtia y Brais del Proxecto Nós (Universidade de Santiago de Compostela, Apache 2.0); coreano, SNAP Piper Korean (Apache 2.0) · Preguntas: juego «Carrera en la Administración» · Uso personal, sin fines comerciales.</p>
+  <p class="note credits" style="text-align:center;opacity:.6;font-size:11px;margin-top:18px">Mapas: NASA Blue Marble y Black Marble · Voces sintéticas: castellano, Piper (miro, CC BY-NC-SA 4.0; sharvard); inglés, Kokoro (Apache 2.0); catalán, valenciano y mallorquín, Matxa TTS del Projecte AINA (BSC, GPL 3.0, uso no comercial); euskera, voces Antton y Maider de itzune con datos de HiTZ (Apache 2.0, CC BY 4.0); gallego, Celtia y Brais del Proxecto Nós (Universidade de Santiago de Compostela, Apache 2.0); coreano, SNAP Piper Korean (Apache 2.0) · Preguntas: juego «Carrera en la Administración» · Nubes, montañas, árboles y campos: generados con LCM Dreamshaper v7 (MIT) y retocados · Uso personal, sin fines comerciales.</p>
 </div>
 
 <div class="view" id="vTerm">
@@ -1228,6 +1228,144 @@ function ptClouds(k){if(PT.cl[k])return PT.cl[k];const P=PTPAL[k],m=(kind,cnt)=>
   PT.cl[k]={tow:m(0,3),heap:m(1,4),puff:m(2,4),flat:m(3,4),wisp:m(4,2)};return PT.cl[k]}
 // round tree blob with lit top-left, for hedgerows and copses
 function ptTree(x,a,b,s,dark,lit){x.fillStyle=dark;x.beginPath();x.arc(a,b,s,0,7);x.fill();if(s>1.6){x.fillStyle=lit;x.beginPath();x.arc(a-s*.25,b-s*.3,s*.6,0,7);x.fill()}}
+// ---------- painted world: textures, sprites and the ground plane drawn with WebGL ----------
+// Every picture lives in arte/*.webp and was made for this page; while they load (or without WebGL) the older vector scenery is used.
+const ARTV="1",ART={im:{},n:0,want:0,tc:{},list:{tx:["prado","campos","altura","mar","nubes_t","losas","asfalto"],sp:["montes","nube0","nube1","nube2","nube3","nube4","nube5","nube6","nube7","arbol0","arbol1","arbol2","mata0","casa0","terminal","torre","avion","avion_v","ala","veh0","veh1","veh2","veh3","veh4"]}};
+function artLoad(){if(ART.want)return;ART.want=1;const get=(n,cb)=>{const im=new Image();im.decoding="async";im.onload=()=>{ART.im[n]=im;ART.n++;cb&&cb(im)};im.onerror=()=>{ART.n++};im.src="arte/"+n+".webp?v="+ARTV};
+  ART.list.sp.forEach(n=>get(n));GND.init(get)}
+// picture tinted for day (d), sunset (s) or night (n); painted once and kept
+const TINT={s:["#ffd6b4","#d8a8b4"],n:["#3b4a7c","#222b50"]};
+function art(n,ck){const im=ART.im[n];if(!im)return null;if(ck=="d"||!ck)return im;const k=n+ck;if(ART.tc[k])return ART.tc[k];const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);x.globalCompositeOperation="multiply";const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,TINT[ck][0]);g.addColorStop(1,TINT[ck][1]);x.fillStyle=g;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation="destination-in";x.drawImage(im,0,0);return ART.tc[k]=c}
+const GND=(()=>{const cv=document.createElement("canvas");let g=null,pr=null,U={},ok=0,fail=false;
+  const VS="attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+  const FS=`precision highp float;uniform vec2 res,org,rot,sunp;uniform float f,h,t,N,S,env,cov,air,term,hz,top,seaN,q,mb,gate;uniform vec3 haze;
+uniform vec4 cam1,cam2,edge[4];uniform vec2 eph[4];uniform sampler2D T0,T1,T2,T3,T4,T5,T6;
+vec3 bl(sampler2D s,vec2 u,float d){return(texture2D(s,u).rgb+texture2D(s,u+vec2(d*.25,0.)).rgb+texture2D(s,u+vec2(d*.5,0.)).rgb+texture2D(s,u+vec2(d*.75,0.)).rgb)*.25;}
+float coast(vec4 e,vec2 ph,float A,float D){return A-(e.x+D*e.y+2600.*sin(D/5200.+ph.x)+1100.*sin(D/1700.+ph.y)+260.*sin(D/390.+ph.x*3.)+90.*sin(D/120.+ph.y*5.));}
+void main(){vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/q-org;vec2 r=vec2(p.x*rot.x+p.y*rot.y,-p.x*rot.y+p.y*rot.x);float Y=r.y;if(Y<-.6){gl_FragColor=vec4(0.);return;}
+ float Yc=max(Y,.35),D=f*h/Yc,A=r.x*D/f,m=D/f;
+ vec3 c;float a=clamp(Y+.6,0.,1.);
+ // land: three paintings, from flowers on the grass to whole regions
+ vec2 w1=vec2(A+cam1.x,D)/2600.,w2=vec2(A+cam1.y,D)/23000.,w0=vec2(A+cam1.z,D)/44.;
+ vec3 c1=texture2D(T1,w1).rgb,c2=texture2D(T2,w2).rgb,c2b=texture2D(T2,w2.yx*.41+.37).rgb;
+ c2=mix(c2,c2b,smoothstep(.35,.65,texture2D(T4,w2*.23).r)*.55);
+ vec3 tint=texture2D(T1,w1,4.5).rgb;float kn=smoothstep(.12,2.4,m),kf=smoothstep(5.,22.,m);
+ vec3 c0=mix(bl(T0,w0,mb/44.),bl(T0,w0*.2+.4,mb/220.),.30+.45*smoothstep(.08,.5,m));c0*=mix(vec3(1.),tint*vec3(2.,1.75,2.),.22+.4*smoothstep(.05,1.,m));
+ c=mix(c0,c1,kn);c=mix(c,c2,kf);
+ // cloud shadows drifting over the land
+ float sh=texture2D(T4,vec2(A+cam1.w,D)/15000.+t*.0006).r;c*=1.-.30*smoothstep(.42,.72,sh)*smoothstep(150.,900.,D)*(1.-N);
+ // sea, beaches and surf
+ float sea=0.,near=1e9;for(int i=0;i<4;i++){if(float(i)>=seaN)break;float d=edge[i].z>.5?1e9:coast(edge[i],eph[i],A,D);if(d>0.){sea=edge[i].w;}near=min(near,abs(d));}
+ if(seaN>.5&&(sea>.5||near<700.)){
+  vec2 s1=vec2(A+cam2.x,D)/900.,s2=vec2(A+cam2.y,D)/7300.;
+  vec3 s=texture2D(T3,s1+t*.0012).rgb*.55+texture2D(T3,s2-t*.0004).rgb*.55;float lum=dot(s,vec3(.33));
+  s=mix(s,vec3(.10,.42,.66)*(.75+lum*.6),.45);
+  float big=texture2D(T4,vec2(A+cam2.w,D)/75000.+.13).r*.6+texture2D(T4,vec2(A+cam2.w,D)/20000.+.6).r*.4;s*=mix(vec3(.74,.84,.92),vec3(1.12,1.14,1.06),smoothstep(.3,.75,big));
+  float shal=1.-smoothstep(0.,1500.,near);s=mix(s,vec3(.36,.80,.80)*(.8+lum*.4),shal*.75);
+  s=mix(s,haze*vec3(.62,.82,1.02),smoothstep(9000.,60000.,D)*.6);
+  float gl=texture2D(T3,s1*3.1+t*.006).g*texture2D(T3,s1*2.3-t*.005).g;float w=exp(-pow((r.x-sunp.x)/(.10*res.x/q+Y*.32),2.));
+  s+=vec3(1.,.95,.82)*smoothstep(.16,.30,gl)*w*mix(1.,.55,N)*(1.-.4*S);
+  float foam=(1.-smoothstep(20.,120.,abs(near-60.-45.*sin(t*.5+D/900.))))*smoothstep(.3,.6,texture2D(T3,s1*4.).r+.25);s=mix(s,vec3(1.),foam*.7);
+  vec3 sand=vec3(.93,.86,.68)*(.88+.2*texture2D(T6,w1*9.).r);c=mix(c,sand,1.-smoothstep(90.,170.+m*2.,near));
+  if(sea>.5)c=s;}
+ // airport surfaces
+ if(term>.5){vec3 k=texture2D(T5,vec2(A,D)/34.).rgb;k=mix(k,texture2D(T5,vec2(A,D)/170.+.3).rgb,smoothstep(.02,.3,m)*.7+.15);float e=m*2.;
+  vec3 as=texture2D(T6,vec2(A,D)/40.).rgb;k=mix(k,as,smoothstep(296.-e,298.+e,D)*(1.-smoothstep(372.-e,374.+e,D)));c=mix(k,c,smoothstep(376.,378.+e,D)*(1.));}
+ else if(air>.01){vec3 as=bl(T6,vec2(A+cam2.z,D)/18.,mb/18.);as=mix(as,texture2D(T6,vec2(A+cam2.z,D)/72.+.2).rgb,.4);float e=m*1.5;float k=1.-smoothstep(22.6-e,22.8+e,D);c=mix(c,as,k*air);
+  float tw=smoothstep(170.-e,172.+e,D)*(1.-smoothstep(194.-e,196.+e,D));c=mix(c,as*1.12,tw*air*.9);
+  vec3 k5=mix(bl(T5,vec2(A+cam2.z,D)/36.,mb/36.),texture2D(T5,vec2(A+cam2.z,D)/144.).rgb,.3);c=mix(c,k5,step(A,gate-D*.25)*(1.-smoothstep(352.-e,355.+e,D))*air);}
+ // light of the hour
+ c=mix(c,c*vec3(1.14,.88,.78),S*(1.-N));vec3 day=c;c=mix(c,c*vec3(.10,.145,.27),N);
+ if(term>.5&&N>.05){float gg=0.;for(int i=0;i<5;i++){vec2 u=(vec2(A,D)-vec2(-150.+75.*float(i),i==2?52.:96.))/vec2(40.,34.);gg+=exp(-dot(u,u));}c+=day*vec3(.66,.55,.40)*min(gg,1.)*N;}
+ c=mix(c,haze,(1.-exp(-D/hz))*mix(.95,.9,N));
+ // layer of clouds seen from above
+ if(h>top){float Dc=f*(h-top)/Yc,Ac=r.x*Dc/f;vec2 u=vec2(Ac+cam2.w,Dc)/30000.;vec3 k=texture2D(T4,u).rgb,k2=texture2D(T4,u*.31+.2).rgb;float l=k.r*.72+k2.r*.42;float al=smoothstep(1.02-cov*.98,1.22-cov*.86,l);al=mix(al,cov,smoothstep(20000.,90000.,Dc)*.85);
+  vec3 cc=mix(vec3(.66,.77,.92),vec3(1.,.995,.98),smoothstep(.45,.95,k.r));cc=mix(cc,cc*vec3(1.05,.80,.74),S*(1.-N));cc=mix(cc,cc*vec3(.27,.32,.50),N);cc=mix(cc,mix(haze,vec3(1.),.25*(1.-N)),(1.-exp(-Dc/52000.))*.85);c=mix(c,cc,al*.97);}
+ gl_FragColor=vec4(c*a,a);}`;
+  function init(get){try{g=cv.getContext("webgl",{premultipliedAlpha:true,alpha:true,antialias:false,preserveDrawingBuffer:true});if(!g){fail=true;return}
+    const sh=(ty,s)=>{const o=g.createShader(ty);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw g.getShaderInfoLog(o);return o};
+    pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,VS));g.attachShader(pr,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))throw g.getProgramInfoLog(pr);g.useProgram(pr);
+    const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);const l=g.getAttribLocation(pr,"p");g.enableVertexAttribArray(l);g.vertexAttribPointer(l,2,g.FLOAT,false,0,0);
+    for(const n of["res","org","rot","sunp","f","h","t","N","S","env","cov","air","term","hz","top","seaN","q","mb","gate","haze","cam1","cam2","edge","eph"])U[n]=g.getUniformLocation(pr,n);
+    cv.addEventListener("webglcontextlost",e=>{e.preventDefault();fail=true});
+    ART.list.tx.forEach((n,i)=>{g.uniform1i(g.getUniformLocation(pr,"T"+i),i);get(n,im=>{const tx=g.createTexture();g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,tx);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,im);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);const an=g.getExtension("EXT_texture_filter_anisotropic");if(an)g.texParameterf(g.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,g.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));ok++})})}catch(e){fail=true;console.log("gnd",e)}}
+  const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),md=(a,b)=>((a%b)+b)%b;
+  // o: origin on screen (ox,oy), pitch in radians, f, h, camX, N, S, haze, cov, env, air, term, segs, sunX
+  function draw(x,W,H,o){if(fail||ok<ART.list.tx.length)return false;const q=(W*H>1.1e6?.75:1)*GND.k,w2=Math.round(W*q),h2=Math.round(H*q);if(cv.width!=w2||cv.height!=h2){cv.width=w2;cv.height=h2}
+    g.viewport(0,0,w2,h2);g.useProgram(pr);const u1=(n,v)=>g.uniform1f(U[n],v),C=o.camX;g.uniform2f(U.res,w2,h2);u1("q",q);g.uniform2f(U.org,o.ox,o.oy);g.uniform2f(U.rot,Math.cos(o.pitch),Math.sin(o.pitch));g.uniform2f(U.sunp,o.sunX,0);
+    u1("f",o.f);u1("h",o.h);u1("t",performance.now()/1000%3600);u1("N",o.N);u1("S",o.S);u1("env",o.env?1:0);u1("cov",o.cov);u1("air",o.air);u1("term",o.term?1:0);u1("hz",o.hz);u1("top",1950);u1("mb",o.taxi?0:Math.min(2.2,(o.v||0)*.016));u1("gate",o.gate==null?-1e9:o.gate);g.uniform3fv(U.haze,hex(o.haze));
+    g.uniform4f(U.cam1,md(C,2600*50),md(C,23000*100),md(C,2200),md(C,15000));g.uniform4f(U.cam2,md(C,9000),md(C,730000),md(C,144),md(C*.98,3e6));
+    const S=(o.segs||[]).slice(-4),e=new Float32Array(16),ph=new Float32Array(8);S.forEach((s,i)=>{const n=s.A<-1e11;e.set([n?0:s.A-C,.55*(wvHash(Math.round(s.A/1000),5)-.5),n?1:0,s.sea?1:0],i*4);ph.set(n?[0,0]:[md(s.A/9000,6.2831853),md(s.A/3000,6.2831853)],i*2)});g.uniform4fv(U.edge,e);g.uniform2fv(U.eph,ph);u1("seaN",S.some(s=>s.sea)?S.length:0);
+    if(o.box){const b=o.box.map(v=>Math.round(v*q));g.enable(g.SCISSOR_TEST);g.scissor(Math.max(0,b[0]),Math.max(0,h2-b[3]),Math.max(1,b[2]-Math.max(0,b[0])),Math.max(1,b[3]-b[1]))}else g.disable(g.SCISSOR_TEST);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.drawArrays(g.TRIANGLE_STRIP,0,4);x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.drawImage(cv,0,0,w2,h2,0,0,W,H);x.restore();return true}
+  return{init,draw,k:1,get ready(){return!fail&&ok>=ART.list.tx.length}}})();
+// ---------- painted sprites placed in the world: clouds, mountains, woods, airport, aircraft, vehicles and wing ----------
+const CKN=N=>N>.5?"n":"d",NCL=8;
+const hzF=(x,c,a)=>{x.globalAlpha=a};
+// big cumulus along the horizon
+function artBack(x,W,H,f,h,camX,tn,ck,base,top,taxi){const hi=h>top,n=taxi?13:10,o=[1,0,5,7,3,6,4,1,5,2,0,6,3];for(let i=0;i<n;i++){const D=(hi?26000:7000)+(n-1-i)/(n-1)*(hi?42000:17000),P2=D*(W/f)*2,a=(((i*5%n+.6*wvHash(i,43))/n*P2-camX+tn*(3+i))%P2+P2)%P2-P2/2,im=art("nube"+o[i],ck);if(!im)continue;
+    const zc=(hi?top-500:base-450)+wvHash(i,45)*(taxi?2600:500),sz=((hi?15000:4300)+wvHash(i,47)*(hi?19000:4600))*(taxi?.62:1),w2=f*sz/D*Math.min(1,im.width/im.height/1.35),h2=w2*im.height/im.width,px=f*a/D,py=f*(h-zc)/D;if(px+w2/2<-W*.8||px-w2/2>W*.8)continue;
+    x.globalAlpha=.97;x.save();x.translate(px,py);if(i&1)x.scale(-1,1);x.drawImage(im,-w2/2,-h2*.94,w2,h2);x.restore()}x.globalAlpha=1}
+// the ground itself plus the range of mountains and the woods standing on it
+function artGround(x,W,H,st,o,sh,q){const{f,h,camX,N,ck,haze,tn,ww,S}=q,env=!!st.env;
+  const mk=h<9000?1-.75*sstep(500,7000,h):0;
+  // mountains first, so the land closes their base
+  const im=mk>.05&&!(env&&!0)?art("montes",ck):null;
+  if(im&&!env){const hh=(st.taxi?Math.min(f*.23,W*.34):f*.21)*mk,w2=hh*im.width/im.height,y=f*h/26000+hh*.05,off=((camX*f/26000+W*2)%w2+w2)%w2;x.globalAlpha=(1-sstep(2500,6500,h))*(N>.5?.95:1);for(let px=-W*.9-off-w2*0;px<W*.9;px+=w2)if(px+w2>-W*.9)x.drawImage(im,px,y-hh,w2+1,hh);x.globalAlpha=1}
+  const ap=camX>-3400&&camX<5200;
+  const ok=GND.draw(x,x.canvas.width,x.canvas.height,{ox:o.cx+sh[0],oy:o.cy+sh[1]+o.hor-st.bank*R*f,pitch:st.pitch*R,f,h,camX,N,S,haze,cov:env||h>1950?st.cov:0,env,air:env||st.taxi?0:(ap?1:0),term:st.taxi,hz:env?78000:h>4000?26000:19000+h*3,segs:env?ENV.segs:[],sunX:W*.22,v:st.v,gate:-430-camX,box:st.taxi||o.bare?null:[o.cx+o.ww*1.27<W?0:o.cx-o.ww*.52,o.cy-o.wh*.52,o.cx+o.ww*1.27<W?W:o.cx+o.ww*.52,o.cy+o.wh*.52]});
+  if(!ok||env||h>1500)return;
+  // hedges and woods: painted trees, far to near
+  const T=[art("arbol0",ck),art("arbol1",ck),art("arbol2",ck),art("mata0",ck)],C=[art("casa0",ck)];if(!T[0])return;const Ds=[];for(let D=st.taxi?400:ap?214:46;D<5200;D*=1.16)Ds.push(D);
+  for(let j=Ds.length-1;j>=0;j--){const D=Ds[j],jj=Math.round(Math.log(D)*7),zt=9+5*wvHash(jj,3),px1=f*zt/D;if(px1<2.2)continue;const L=Math.max(9,D*.085),s=W*.85/f*D,k0=Math.floor((camX-s)/L),k1=Math.min(k0+260,Math.ceil((camX+s)/L)),clu=wvHash(jj,8)*50;
+    for(let k=k0;k<=k1;k++){const r=wvHash(k,jj+700),den=vnoise(jj+40,k*L/(140+D*.35)+clu);if(den<.5&&r>.05)continue;const A=(k+wvHash(jj,k)*.8)*L-camX,dd=D*(1+.13*wvHash(k*3,jj)),px=f*A/dd,py=f*h/dd;
+      // no trees on the buildings of the airport
+      if(ap&&D<620&&!st.taxi&&A+camX>-1850&&A+camX<420)continue;
+      if(r<.02&&D>420&&C[0]){const c=C[0],w=f*30/dd,hh=w*c.height/c.width;if(w>6)x.drawImage(c,px-w/2,py-hh*.96,w,hh);continue}
+      const t=T[((k*7+j)&3)],hh=f*(zt*(.75+.6*wvHash(k,jj+5)))/dd,w=hh*t.width/t.height;if(px+w<-W*.8||px-w>W*.8)continue;x.globalAlpha=1;x.drawImage(t,px-w/2,py-hh*.95,w,hh)}
+    // air between the rows of trees
+    if(j%4==0){const y=f*h/D;x.globalAlpha=.10*(N>.5?.5:1);x.fillStyle=haze;x.fillRect(-W,y-f*22/D,W*2,f*22/D);x.globalAlpha=1}}}
+// clouds around and below the aircraft
+function artClouds(x,W,H,f,h,camX,N,ck,tn,cov,base,top){const above=h>top,CB=[];if(h<250)return;for(let D=above?5200:260;D<(above?60000:2500+h*14);D*=above?1.2:1.3)CB.push(D);
+  for(let j=CB.length-1;j>=0;j--){const D=CB[j];if(!above&&j%2)continue;const Rr=above?900+D*.05:130*Math.pow(D/300,.6),sp=Rr*(above?2.1:1.7),s=W*.8/f*D,k0=Math.floor((camX*.98-s)/sp),k1=Math.min(k0+120,Math.ceil((camX*.98+s)/sp)),th=above?.05+.13*cov:.16;
+    for(let k=k0;k<=k1;k++){const r=wvHash(k,j*7+1);if(r>th)continue;const im=art("nube"+(((k*5+j)%NCL)+NCL)%NCL,ck);if(!im)continue;const zc=above?top-150:base+(top-base)*wvHash(j,k*3+5)*.6,dd=D*(1+.2*wvHash(k*5,j)),A=k*sp+sp*wvHash(k,j)-camX*.98,rw=f*Rr*(1.6+1.5*wvHash(k,j+9))/dd,hh=rw*im.height/im.width,y=f*(h-zc)/dd,px=f*A/dd;
+      if(px+rw<-W*.8||px-rw>W*.8||y-hh>H*.9||y<-H||rw<5)continue;
+      if(above){x.globalAlpha=.20*(1-N);x.fillStyle="#2f5486";x.beginPath();x.ellipse(px-rw*.12,y+hh*.05,rw*.46,Math.max(1,hh*.12),0,0,7);x.fill()}
+      x.globalAlpha=.96*Math.min(1,(th-r)/.02);x.save();x.translate(px,y);if(k&1)x.scale(-1,1);x.drawImage(im,-rw/2,-hh*.92,rw,hh);x.restore()}}x.globalAlpha=1}
+// repeated facade of the terminal, lit from inside at night
+function artFacade(x,W,A0,A1,D,z,f,h,camX,N,ck){const im=art("terminal",ck);if(!im)return;const h0=f*z/D,w=h0*im.width/im.height,hh=h0*D/Math.hypot(D,h),y=f*h/D,xa=f*(A0-camX)/D,xb=f*(A1-camX)/D;if(xb<-W||xa>W)return;x.save();x.beginPath();x.rect(xa,y-hh*1.05,xb-xa,hh*1.1);x.clip();for(let px=xa;px<xb;px+=w)if(px+w>-W&&px<W)x.drawImage(im,px,y-hh,w+1,hh);
+  if(N>.3){x.globalCompositeOperation="lighter";x.globalAlpha=Math.min(1,N*1.1);const lt=artLit();if(lt)for(let px=xa;px<xb;px+=w)if(px+w>-W&&px<W)x.drawImage(lt,px,y-hh,w+1,hh)}x.restore();x.globalAlpha=1}
+// warm light behind the glass: the bluish parts of the facade
+function artLit(){if(ART.lit!==undefined)return ART.lit;const im=ART.im.terminal;if(!im)return null;ART.lit=null;try{const c=document.createElement("canvas");c.width=im.width>>1;c.height=im.height>>1;const x=c.getContext("2d");x.drawImage(im,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const b=p[i+2]-p[i],l=(p[i]+p[i+1]+p[i+2])/3,k=Math.max(0,Math.min(1,(b-14)/40))*(.45+l/300);p[i]=255*k;p[i+1]=196*k;p[i+2]=104*k}x.putImageData(d,0,0);ART.lit=c}catch(e){}return ART.lit}
+function artTower(x,px,py,hh,N,ck,tn){const im=art("torre",ck);if(!im)return;const w=hh*im.width/im.height;x.drawImage(im,px-w/2,py-hh,w,hh);if(N>.3){const g=x.createRadialGradient(px,py-hh*.86,0,px,py-hh*.86,hh*.2);g.addColorStop(0,"#bfe8ff88");g.addColorStop(1,"#bfe8ff00");x.fillStyle=g;x.fillRect(px-hh*.2,py-hh*1.06,hh*.4,hh*.4)}if(Math.floor(tn*1.5)%2){x.fillStyle="#ff3b3b";x.beginPath();x.arc(px,py-hh,Math.max(1.2,hh*.012),0,7);x.fill()}}
+// the airport seen from the runway
+function artAirport(x,W,f,h,camX,N,ck,tn){ART.ls=0;const X=(A,D)=>f*(A-camX)/D,Y=D=>f*h/D;artTower(x,X(-250,430),Y(430),f*78/Math.hypot(430,h),N,ck,tn);artFacade(x,W,-1750,-420,350,34,f,h,camX,N,ck);
+  for(const[A,D,c]of[[-1610,285,"#ff5a36"],[-1450,292,"#2f6fd6"],[-1290,284,"#ff5a36"],[-1130,290,"#1fa37a"],[-970,285,"#ff5a36"],[-810,293,"#7a4fd1"],[-650,286,"#ff5a36"],[-500,290,"#f2b01e"]]){if(Math.abs(X(A,D))>W)continue;planeAt(x,X(A,D),Y(D),f/D,c,N,{sh:0});vehicle(x,X(A-26,D-14),Y(D-14),f/(D-14),A%4==0?4:2,1,N,tn,0)}
+  for(let i=0;i<4;i++){const s=(tn*7+i*330)%1400,A=-1800+s;vehicle(x,X(A,205),Y(205),f/205,[0,1,2,3][i],1,N,tn)}}
+// what is around the apron in front of the terminal window
+function artTerm(x,f,h,N,tn){const ck=CKN(N)=="n"?"n":wvSky(WV.hour).dusk>.35?"s":"d",W=x.canvas.width,X=(A,D)=>f*A/D,Y=D=>f*h/D,L=-W/2/f;
+  // pier of the terminal on the left, with aircraft at its gates, and the tower behind it
+  const D=232,A1=L*D*.30,A0=L*D*1.5;ART.ls=f/140;artTower(x,X(A1*.86,262),Y(262),f*66/262,N,ck,tn);artFacade(x,W,A0,A1,D,30,f,h,0,N,ck);
+  for(let i=0;i<3;i++){const A=A1-26-i*52;planeAt(x,X(A,205),Y(205),f/205,LIV[[5,0,1][i]],N,{sh:0,dir:-1})}}
+// aircraft: my drawing, repainted; the tail takes the colour of each airline
+function artPlaneIm(col,ck,ng,fl){const im=ART.im[ng?"avion_v":"avion"];if(!im||WV.noArt)return null;const k="av"+col+ck+(ng?1:0)+(fl&&col=="#ff5a36"?2:0);if(ART.tc[k])return ART.tc[k];const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);
+  if(col!="#ff5a36")try{const t=col=="#ffffff"?[150,164,180]:[1,3,5].map(i=>parseInt(col.slice(i,i+2),16)),d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const r=p[i],b=p[i+2];if(p[i+3]&&r>b*1.18+14){const q=Math.min(1,(r-b)/150),l=(r*.45+p[i+1]*.45+b*.1)/145;for(let v=0;v<3;v++){const e=l<1?t[v]*l:t[v]+(255-t[v])*Math.min(1,(l-1)*1.6);p[i+v]=p[i+v]*(1-q)+e*q}}}x.putImageData(d,0,0)}catch(e){}
+  else{const s=im.width/1536;x.save();x.scale(s,s);const T=(t,a,b,f,cl)=>{x.save();x.translate(a,b);x.font=f;x.fillStyle=cl;if(fl){x.scale(-1,1);x.translate(-x.measureText(t).width,0)}x.fillText(t,0,0);x.restore()};T("Plaza Airlines",919,458,"italic 800 34px Inter,Arial,sans-serif","#d8432a");T("EC-PLZ",257,495,"700 15px Inter,Arial,sans-serif","#33424f");x.restore()}
+  if(ck!="d"){const g=x.createLinearGradient(0,c.height*.3,0,c.height*.9);g.addColorStop(0,TINT[ck][0]);g.addColorStop(1,TINT[ck][1]);const m=document.createElement("canvas");m.width=c.width;m.height=c.height;m.getContext("2d").drawImage(c,0,0);x.globalCompositeOperation="multiply";x.fillStyle=g;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation="destination-in";x.drawImage(m,0,0)}
+  // smaller copies keep the picture crisp when it is far away
+  const mip=[c];let q=c;while(q.width>90){const n=document.createElement("canvas");n.width=q.width>>1;n.height=q.height>>1;const y=n.getContext("2d");y.imageSmoothingQuality="high";y.drawImage(q,0,0,n.width,n.height);mip.push(n);q=n}return ART.tc[k]=mip}
+function artPlane(x,a,b,s,col,N,ng){const fl=x.getTransform().a<0;const ck=N>.5?"n":wvSky(WV.hour).dusk>.35?"s":"d",M=artPlaneIm(col,ck,ng,fl);if(!M)return false;const u=s/(1440/38),w=1536*u,hh=832*u;let i=0;while(i<M.length-1&&M[i+1].width>=w)i++;x.drawImage(M[i],a-768*u,b-748.8*u,w,hh);if(N>.5&&ART.ls&&s>ART.ls){const M2=artPlaneIm(col,"d",ng,fl);x.globalAlpha=.42;x.drawImage(M2[Math.min(i,M2.length-1)],a-768*u,b-748.8*u,w,hh);x.globalAlpha=1}
+  if(N>.3){const L=38*s,H=4.2*s,y=b-H*1.05,t=performance.now();x.fillStyle="#ffd98a";for(let q=0;q<26;q++)x.fillRect(a-L*.24+q*L*.024,y-H*.66,Math.max(.6,L*.009),Math.max(.6,H*.16));if(t%1300<90){x.fillStyle="#fff";x.fillRect(a-L*.47,y-H*3.5,3,3)}x.fillStyle="#ff3b3b";x.fillRect(a-L*.02,y-H*1.1,Math.max(2,s*.3),Math.max(2,s*.3))}return true}
+// vehicles: same frame as the drawings they were painted over [width,height,left,right,height limit,drop,scale]
+const VFR=[[1280,320,-13.6,2.9,2.6,0,1],[768,384,-5.8,5.9,3.4,0,1],[768,384,-5,4.8,3.2,0,1],[768,384,-2.4,2.4,2.4,20,.72],[768,384,-4.5,4.8,3.3,0,1]];
+function artVeh(x,a,b,s,kind,dir,N,tn,up){const im=WV.noArt?null:art("veh"+kind,N>.5?"n":wvSky(WV.hour).dusk>.35?"s":"d");if(!im)return false;const[W,H,l,r,z,dy,sc]=VFR[kind],s0=sc*Math.min((W-90)/(r-l),H*.8/z),s1=(W-90)/(r-l),ox=W/2-(l+r)/2*s1,oy=H*.92-dy,k=s/s0;x.save();x.translate(a,b);x.scale(dir,1);x.imageSmoothingQuality="high";
+  x.fillStyle="#00000030";x.beginPath();x.ellipse(((l+r)/2)*s,0,(r-l)*.52*s,.45*s,0,0,7);x.fill();
+  if(kind==4&&up>.05){const cy=oy-1.15*s0,cw=ox+1.75*s0,I=im.width/W;x.drawImage(im,0,cy*I,im.width,(H-cy)*I,-ox*k,(cy-oy)*k,W*k,(H-cy)*k);x.drawImage(im,cw*I,0,(W-cw)*I,cy*I,(cw-ox)*k,-oy*k,(W-cw)*k,cy*k);x.strokeStyle=N>.5?"#3a4048":"#7b848e";x.lineWidth=.2*s;for(const q of[0,1]){x.beginPath();x.moveTo((q?-3.4:1)*s,-1.1*s);x.lineTo((q?1:-3.4)*s,-(1.2+up)*s);x.stroke()}x.drawImage(im,0,0,cw*I,cy*I,-ox*k,-(oy*k)-up*s,cw*k,cy*k)}
+  else{x.drawImage(im,-ox*k,-oy*k,W*k,H*k);if(N>.5&&ART.ls&&s>ART.ls){x.globalAlpha=.42;x.drawImage(ART.im["veh"+kind],-ox*k,-oy*k,W*k,H*k);x.globalAlpha=1}}
+  if(kind!=1&&(tn*1.6+kind*.3)%1<.45){x.fillStyle="#ffb02e";const y=[2.5,0,3.2,2.7,2.8][kind],u=[-.8,0,3,0,3][kind];x.beginPath();x.arc(u*s,-y*s,Math.max(1,.18*s),0,7);x.fill();if(N>.5){const g=x.createRadialGradient(u*s,-y*s,0,u*s,-y*s,2.2*s);g.addColorStop(0,"#ffb02e88");g.addColorStop(1,"#ffb02e00");x.fillStyle=g;x.fillRect((u-2.2)*s,-(y+2.2)*s,4.4*s,4.4*s)}}
+  if(N>.5){const Lz=[2.9,5.6,4.6,2.2,4.4][kind],g=x.createLinearGradient(Lz*s,0,Lz*2.6*s,0);g.addColorStop(0,"#fff2c890");g.addColorStop(1,"#fff2c800");x.fillStyle=g;x.beginPath();x.moveTo(Lz*s,-.9*s);x.lineTo(Lz*2.6*s,-1.3*s);x.lineTo(Lz*2.6*s,.5*s);x.lineTo(Lz*s,-.4*s);x.fill()}
+  x.restore();return true}
+// wing: one picture bent by the lift through a shear, moving surfaces are drawn on top afterwards
+function artWing(x,im,cx,cy,ww,wh,flex,tip,root){const kx=ww/942.08,ky=wh/819.2,X0=cx-409.6*kx,Y0=cy-368.64*ky,d=flex+.028*wh,m=-d/(root[0]-tip[0]);x.save();x.transform(1,m,0,1,0,d-m*tip[0]);x.imageSmoothingQuality="high";x.drawImage(im,X0,Y0,1024*kx,1024*ky);x.restore()}
 // ---------- window view: take-off / landing seen from the passenger window ----------
 const WV={hour:12,camX:0,lastP:0,mode:"gate",cv:null,oc:null,spr:null,t0:0};
 function wvHash(a,b){let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296}
@@ -1243,26 +1381,27 @@ function wvCloudTex(){if(WV.ct!==undefined)return WV.ct;WV.ct=null;const im=new 
 const WCOL={d:["#86b24c","#9cc257","#c9c56c","#6e9f42","#d6c47e","#5d8f3b","#adc75f","#93bb50","#7aa847"],n:["#0e1419","#10161c","#0c1217","#121a1f"]};
 function wvSky(h){const s=skyAt(h),n=night(h),dusk=Math.max(0,1-Math.abs(((h%24)+24)%24-19.3)/1.4,1-Math.abs(((h%24)+24)%24-6.8)/1.4);return{top:s[0],hor:s[1],n,dusk}}
 const LC=new Map();const lerpC=(a,b,t)=>{t=Math.round(Math.max(0,Math.min(1,t))*24)/24;const k=a+b+t;let v=LC.get(k);if(!v){v=mix(a,b,t);if(LC.size>4000)LC.clear();LC.set(k,v)}return v};
-function wvWorld(x,W,H,st,o){if(!(o.f>5)||!isFinite(o.f)||!(W>10)||!(H>10))return;const{h,pitch,bank}=st,sk=wvSky(WV.hour),N=sk.n,f=o.f,cx=o.cx,cy=o.cy,tn=performance.now()/1000;
+function wvWorld(x,W,H,st,o){if(!(o.f>5)||!isFinite(o.f)||!(W>10)||!(H>10))return;const{h,pitch,bank}=st,sk=wvSky(WV.hour),N=sk.n,f=o.f,cx=o.cx,cy=o.cy,tn=performance.now()/1000,GL=GND.ready&&!WV.noArt;
   const VS=W/900+.35,sh=vib(tn,st.shake*VS);sh[1]+=st.bump*VS*1.6;
   x.save();x.translate(cx+sh[0],cy+sh[1]+o.hor-bank*R*f);x.rotate(pitch*R);
   const BIG=Math.hypot(W,H)*1.2;
   // sky
-  const ck=N>.5?"n":sk.dusk>.35?"s":"d",sT=N>.5?sk.top:lerpC(sk.top,"#1c53ad",.4*(1-sk.dusk)),sH=N>.5?sk.hor:lerpC(sk.hor,ck=="s"?"#ffd9b8":"#e6efe9",.4);let g=x.createLinearGradient(0,-H*.42,0,6);g.addColorStop(0,sT);g.addColorStop(.6,lerpC(sT,sH,.45));g.addColorStop(1,sH);x.fillStyle=g;x.fillRect(-BIG,-BIG,BIG*2,BIG*2);if(N<.6){x.save();for(let i=0;i<4;i++){const a=(wvHash(i,3)-.5)*W*1.4,b=-H*(.15+wvHash(i,5)*.5),rx=W*(.25+wvHash(i,6)*.3);x.save();x.translate(a,b);x.scale(1,.12);const gg=x.createRadialGradient(0,0,0,0,0,rx);gg.addColorStop(0,"#ffffff1c");gg.addColorStop(1,"#ffffff00");x.fillStyle=gg;x.fillRect(-rx,-rx,rx*2,rx*2);x.restore()}x.restore()}
+  const ck=N>.5?"n":sk.dusk>.35?"s":"d",_sT=N>.5?sk.top:lerpC(sk.top,"#1450b4",(GL?.62:.4)*(1-sk.dusk)),sH=N>.5?sk.hor:lerpC(sk.hor,ck=="s"?"#ffd9b8":"#e6efe9",.4);let sT=_sT;if(GL&&N<=.5&&(st.env||h>3000))sT=lerpC(sT,"#0d3f9c",.45*(1-sk.dusk)*sstep(2500,9000,h));let g=x.createLinearGradient(0,GL&&!st.taxi?-o.wh*.40:-H*.42,0,6);g.addColorStop(0,sT);g.addColorStop(.6,lerpC(sT,sH,.45));g.addColorStop(1,sH);x.fillStyle=g;x.fillRect(-BIG,-BIG,BIG*2,BIG*2);if(N<.6){x.save();for(let i=0;i<4;i++){const a=(wvHash(i,3)-.5)*W*1.4,b=-H*(.15+wvHash(i,5)*.5),rx=W*(.25+wvHash(i,6)*.3);x.save();x.translate(a,b);x.scale(1,.12);const gg=x.createRadialGradient(0,0,0,0,0,rx);gg.addColorStop(0,"#ffffff1c");gg.addColorStop(1,"#ffffff00");x.fillStyle=gg;x.fillRect(-rx,-rx,rx*2,rx*2);x.restore()}x.restore()}
   if(N>.05){for(let i=0;i<140;i++){const a=wvHash(i,7),b=wvHash(i,9);x.globalAlpha=N*(.45+.55*Math.sin(tn*1.5+i));x.fillStyle="#fff";x.fillRect((a-.5)*W*1.6,-b*H*1.1-10,1.4,1.4)}x.globalAlpha=1}
   {const sx=W*.22,sy=-H*(N>.5?.42:.18+.25*(1-sk.dusk)),rr=N>.5?10:16,gg=x.createRadialGradient(sx,sy,0,sx,sy,W*.5);gg.addColorStop(0,N>.5?"#f1eedf44":"#fff6d8dd");gg.addColorStop(.12,N>.5?"#f1eedf18":"#fff1c066");gg.addColorStop(1,"#fff1c000");x.fillStyle=gg;x.fillRect(-BIG,-BIG,BIG*2,BIG*2);x.fillStyle=N>.5?"#f1eedf":"#fffdf2";x.beginPath();x.arc(sx,sy,rr,0,7);x.fill()}
-  const haze=sk.hor,hazeK=D=>1-Math.exp(-D/(st.env?78000:h>4000?9000:14000+h*2)),camX=WV.camX,span=D=>(W*.75)/f*D;
+  const haze=GL?sH:sk.hor,hazeK=D=>1-Math.exp(-D/(st.env?78000:h>4000?9000:14000+h*2)),camX=WV.camX,span=D=>(W*.75)/f*D;
   // distant hills: a blue far range, a blue-green middle range and a near wooded ridge
   const PC=ptClouds(ck),base=1250,top=1950;
-  const backdrop=()=>{for(let i=0;i<9;i++){const D=(h>top?30000:6000)+wvHash(i,41)*(h>top?40000:16000),P2=D*(W/f)*2,a=(((i*4%9+.6*wvHash(i,43))/9*P2-camX+tn*(3+i))%P2+P2)%P2-P2/2,zc=base-150+wvHash(i,45)*450,sz=(h>top?6000:2300)+wvHash(i,47)*(h>top?9000:3600),im=i%2==0?PC.tow[(i/2)%3|0]:PC.heap[i%4],ar=im.height/im.width,w2=f*sz/D,h2=w2*ar,px=f*a/D,py=f*(h-zc)/D;
+  const backdrop=()=>{if(GL)return artBack(x,W,H,f,h,camX,tn,ck,base,top,st.taxi);for(let i=0;i<9;i++){const D=(h>top?30000:6000)+wvHash(i,41)*(h>top?40000:16000),P2=D*(W/f)*2,a=(((i*4%9+.6*wvHash(i,43))/9*P2-camX+tn*(3+i))%P2+P2)%P2-P2/2,zc=base-150+wvHash(i,45)*450,sz=(h>top?6000:2300)+wvHash(i,47)*(h>top?9000:3600),im=i%2==0?PC.tow[(i/2)%3|0]:PC.heap[i%4],ar=im.height/im.width,w2=f*sz/D,h2=w2*ar,px=f*a/D,py=f*(h-zc)/D;
     if(px+w2/2<-W*.8||px-w2/2>W*.8)continue;x.drawImage(im,px-w2/2,py-h2*.92,w2,h2)}x.globalAlpha=1};
   if(h<1100)backdrop();
-  if(h<6000){const hill=(D,amp,b0,f1,f2,col,hk,step)=>{const yT=f*(h-b0-amp*1.3)/D,yB=f*h/D;x.beginPath();x.moveTo(-BIG,BIG);for(let px=-W;px<=W;px+=W/step){const A=camX*.2+px*D/f,z=b0+amp*Math.abs(Math.sin(A/f1))+amp*.35*Math.sin(A/f2)+amp*.08*Math.sin(A/(f2*.23));x.lineTo(px,f*(h-z)/D)}x.lineTo(W,BIG);x.closePath();
+  if(GL)artGround(x,W,H,st,o,sh,{f,h,camX,N,ck,haze,tn,ww:o.ww,S:sk.dusk});
+  else if(h<6000){const hill=(D,amp,b0,f1,f2,col,hk,step)=>{const yT=f*(h-b0-amp*1.3)/D,yB=f*h/D;x.beginPath();x.moveTo(-BIG,BIG);for(let px=-W;px<=W;px+=W/step){const A=camX*.2+px*D/f,z=b0+amp*Math.abs(Math.sin(A/f1))+amp*.35*Math.sin(A/f2)+amp*.08*Math.sin(A/(f2*.23));x.lineTo(px,f*(h-z)/D)}x.lineTo(W,BIG);x.closePath();
       const gg=x.createLinearGradient(0,yT,0,yB);gg.addColorStop(0,lerpC(lerpC(col,"#ffffff",N>.5?0:.18),haze,hk));gg.addColorStop(1,lerpC(col,haze,hk*.8));x.fillStyle=gg;x.fill()};
     hill(70000,650,250,12000,4100,N>.5?"#131b2a":"#7d9db3",.5,36);hill(42000,420,200,8000,2600,N>.5?"#0f1724":"#5f8b84",.32,48);hill(18000,150,60,3300,900,N>.5?"#0c131b":"#4c7b43",.15,80)}
   // ground: log-spaced bands, far to near
   const B=[];for(let D=12;D<70000;D*=1.22)B.push(D);
-  x.fillStyle=lerpC(N>.5?"#0c1116":"#7c8e5c",haze,.7);x.fillRect(-BIG,f*h/B[B.length-1]-1,BIG*2,BIG);
+  if(!GL){  x.fillStyle=lerpC(N>.5?"#0c1116":"#7c8e5c",haze,.7);x.fillRect(-BIG,f*h/B[B.length-1]-1,BIG*2,BIG);
   for(let j=B.length-2;j>=0;j--){const D1=B[j],D2=B[j+1],y1=f*h/D1,y2=f*h/D2;if(y2>H*1.3)continue;const L=Math.max(40,h>2000?Math.max(350,D1*(st.env?.12:.22)):D1*(.3+.25*wvHash(j,98))),off=wvHash(j,99)*L,k0=Math.floor((camX-off-span(D2))/L),k1=Math.ceil((camX-off+span(D2))/L),hz=hazeK(D1);
     for(let k=k0;k<=Math.min(k1,k0+400);k++){const r=wvHash(j*131+3,k),urb=D1>900&&r<(st.env?.012:.16),air=Math.abs(k*L-camX+camX)<0&&0;let col=N>.5?WCOL.n[Math.floor(r*4)]:urb?"#8f8f8a":WCOL.d[Math.floor(wvHash(k,j)*9)];
       if(D1<120&&D1>=20)col=N>.5?"#0b1014":(k&1?"#8fbb55":"#83af4d");if(D1<22)col=N>.5?"#15181c":"#8e8f8b";if(st.taxi&&D1<260)col=N>.5?"#1a1d21":(wvHash(k,j)<.5?"#a6a6a0":"#9d9e98");
@@ -1272,14 +1411,14 @@ function wvWorld(x,W,H,st,o){if(!(o.f>5)||!isFinite(o.f)||!(W>10)||!(H>10))retur
         if(wvHash(k,j+77)<.55){const th=Math.min(8,Math.max(.7,f*3/D1));x.fillStyle=hc;x.fillRect(f*A1/D1,y1-th,f*L/D1,th);if(th>2.2){for(let q=0;q<Math.min(30,L/12);q++){const aa=A1+wvHash(q,k*3+j)*L;ptTree(x,f*aa/D1,y1-th*.8,th*(.6+wvHash(q,k)*.5),hc,lc)}}}
         if(wvHash(k+5,j)<.45){x.strokeStyle=hc;x.lineWidth=Math.min(5,Math.max(.6,f*2.2/D1));x.beginPath();x.moveTo(f*A1/D1,y1);x.lineTo(f*A1/D2,y2);x.stroke()}
         if(r>.8&&D1>120){for(let q=0;q<7;q++){const aa=A1+(.3+wvHash(q,k)*.4)*L,dd=D1+(D2-D1)*wvHash(q+3,k),tr=f*7/dd;ptTree(x,f*aa/dd,f*(h-5)/dd,Math.max(.6,tr),hc,lc)}}
-        if(r>.72&&r<.765&&D1<5000&&N<.6){const aa=A1+L*.5,dd=(D1+D2)/2,s2=f/dd,bx=f*aa/dd,by=f*h/dd;if(s2*9>1.2){x.fillStyle=lerpC("#f3eee2",haze,hz);x.fillRect(bx,by-s2*5,s2*9,s2*5);x.fillStyle=lerpC("#c4583a",haze,hz);x.beginPath();x.moveTo(bx-s2,by-s2*5);x.lineTo(bx+s2*1.5,by-s2*8);x.lineTo(bx+s2*7.5,by-s2*8);x.lineTo(bx+s2*10,by-s2*5);x.closePath();x.fill()}}}}}
-  {const y0=f*h/B[0];if(y0<BIG){x.fillStyle=N>.5?"#15181c":"#8e8f8b";x.fillRect(-BIG,y0-1,BIG*2,BIG);if(h<40){x.strokeStyle=N>.5?"#22262b":"#7a7d7f";x.lineWidth=1.5;for(let k=Math.floor((camX-200)/18);k<=Math.ceil((camX+200)/18);k++){const A=k*18-camX,a1=f*A/21,a2=f*A/6;x.beginPath();x.moveTo(a1,f*h/21);x.lineTo(a2,f*h/6);x.stroke()}
+        if(r>.72&&r<.765&&D1<5000&&N<.6){const aa=A1+L*.5,dd=(D1+D2)/2,s2=f/dd,bx=f*aa/dd,by=f*h/dd;if(s2*9>1.2){x.fillStyle=lerpC("#f3eee2",haze,hz);x.fillRect(bx,by-s2*5,s2*9,s2*5);x.fillStyle=lerpC("#c4583a",haze,hz);x.beginPath();x.moveTo(bx-s2,by-s2*5);x.lineTo(bx+s2*1.5,by-s2*8);x.lineTo(bx+s2*7.5,by-s2*8);x.lineTo(bx+s2*10,by-s2*5);x.closePath();x.fill()}}}}}}
+  {const y0=f*h/B[0];if(y0<BIG){x.fillStyle=N>.5?"#15181c":"#8e8f8b";if(!GL)x.fillRect(-BIG,y0-1,BIG*2,BIG);if(h<40){x.strokeStyle=N>.5?"#22262b":"#7a7d7f";x.lineWidth=1.5;for(let k=Math.floor((camX-200)/18);k<=Math.ceil((camX+200)/18);k++){const A=k*18-camX,a1=f*A/21,a2=f*A/6;x.beginPath();x.moveTo(a1,f*h/21);x.lineTo(a2,f*h/6);x.stroke()}
     x.globalAlpha=1-sstep(9,26,st.v);x.strokeStyle=N>.5?"#a88d2a":"#e8b923";x.lineWidth=Math.max(1.5,f*.18/12);x.beginPath();for(let q=0;q<=60;q++){const A=-260+q*520/60,AA=A+camX,D=Math.max(6.5,13+5*Math.sin(AA/55)+2.5*Math.sin(AA/23));const px=f*A/D,py=f*h/D;q?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
     x.globalAlpha=1;x.fillStyle=N>.5?"#2a2e33":"#6f7274";for(let k=Math.floor((camX-200)/23);k<=Math.ceil((camX+200)/23);k++){if(wvHash(k,1)>.5)continue;const A=k*23-camX,D=8+wvHash(k,2)*10;x.fillRect(f*A/D,f*h/D,f*6/D,Math.max(1,f*.25/D))}}}}
   // airport features near the runway (camX between -2500 and 4200)
-  const ap=camX>-3000&&camX<4500;if(ap&&h<900){const P=(A,D,z)=>[f*(A-camX)/D,f*(h-(z||0))/D];
+  const ap=!(GL&&st.taxi)&&camX>-3000&&camX<4500;if(ap&&h<900){const P=(A,D,z)=>[f*(A-camX)/D,f*(h-(z||0))/D];
     // runway edge line + edge lights (white), taxiway blue lights
-    x.strokeStyle=N>.5?"#5a5f66":"#e9e7df";x.lineWidth=Math.max(1,f*.9/22);x.beginPath();x.moveTo(-BIG,f*h/22);x.lineTo(BIG,f*h/22);x.stroke();
+    x.strokeStyle=N>.5?"#5a5f66":"#e9e7df";x.lineWidth=Math.max(1,f*(GL?.45:.9)/22);x.beginPath();x.moveTo(-BIG,f*h/22);x.lineTo(BIG,f*h/22);x.stroke();
     for(const [D,col,sp] of [[24,"#fff4d6",60],[190,"#4f8cff",45],[185,"#4f8cff",45]]){const k0=Math.floor((camX-span(D))/sp),k1=Math.ceil((camX+span(D))/sp);for(let k=k0;k<=Math.min(k1,k0+400);k++){const[a,b]=P(k*sp,D,.4);const rr=Math.max(1,f*.35/D)*(N>.3?1.8:1);if(N>.3){const gg=x.createRadialGradient(a,b,0,a,b,rr*4);gg.addColorStop(0,col);gg.addColorStop(1,col+"00");x.fillStyle=gg;x.fillRect(a-rr*4,b-rr*4,rr*8,rr*8)}x.fillStyle=N>.3?col:"#d8d2c0";x.fillRect(a-rr/2,b-rr/2,rr,rr)}}
     // taxiway signs (black/yellow)
     for(let k=Math.floor((camX-span(80))/380);k<=Math.ceil((camX+span(80))/380);k++){const[a,b]=P(k*380+90,80,0),s=f/80;x.fillStyle="#111";x.fillRect(a,b-s*1.4,s*3.2,s*1.1);x.fillStyle=N>.5?"#ffde3a":"#ffd400";x.fillRect(a+s*.15,b-s*1.3,s*1.4,s*.9);x.fillStyle="#ffd400";x.font=`700 ${Math.max(6,s*.7)}px Inter,sans-serif`;x.fillText(String.fromCharCode(65+((k%8)+8)%8)+((k%4+4)%4+1),a+s*1.7,b-s*.55)}
@@ -1288,9 +1427,9 @@ function wvWorld(x,W,H,st,o){if(!(o.f>5)||!isFinite(o.f)||!(W>10)||!(H>10))retur
       if(arch){x.beginPath();x.moveTo(a,bt);x.quadraticCurveTo((a+a2)/2,bt-(b-bt)*.55,a2,bt);x.closePath();x.fill();x.fillStyle=N>.5?"#1a1f26":"#8f969a";x.fillRect(a+(a2-a)*.12,bt+(b-bt)*.25,(a2-a)*.76,(b-bt)*.75)}
       x.fillStyle=N>.5?"#00000030":"#ffffff70";x.fillRect(a,bt,a2-a,Math.max(1,(b-bt)*.1));x.fillStyle="#0000001c";x.fillRect(a2-(a2-a)*.04,bt,(a2-a)*.04,b-bt);
       if(win){x.fillStyle=N>.4?"#ffdc8a":"#6f97b4";const rows=Math.max(1,Math.floor(z/6));for(let q=0;q<rows;q++)x.fillRect(a,bt+(b-bt)*(q+.35)/rows,a2-a,Math.max(1,(b-bt)/rows*.3))}};
-    bl(-1600,620,900,22,"#dad9d1",1);bl(-700,600,120,9,"#c9c8bf",0);bl(1500,450,260,20,"#d3d4cc",0,1);bl(1820,470,200,16,"#c8cbc4",0,1);
+    if(GL)artAirport(x,W,f,h,camX,N,ck,tn);else{bl(-1600,620,900,22,"#dad9d1",1);bl(-700,600,120,9,"#c9c8bf",0);bl(1500,450,260,20,"#d3d4cc",0,1);bl(1820,470,200,16,"#c8cbc4",0,1);
     {const[a,b]=P(250,700,0),[,t1]=P(250,700,62),w=f*8/700;x.fillStyle=lerpC(N>.5?"#2c333d":"#e2e0d8",haze,.25);x.fillRect(a-w/2,t1,w,b-t1);x.fillStyle=lerpC(N>.5?"#2c333d":"#cfcdc4",haze,.25);x.fillRect(a,t1,w/2,b-t1);x.fillStyle=lerpC(N>.5?"#2c333d":"#e8e6de",haze,.25);x.fillRect(a-w*1.6,t1-w*1.6,w*3.2,w*1.8);x.fillStyle=N>.4?"#bfe8ff":"#4d7e9f";x.fillRect(a-w*1.4,t1-w*1.3,w*2.8,w*.9);x.fillStyle=N>.5?"#1a1f26":"#59626b";x.fillRect(a-w*1.7,t1-w*1.9,w*3.4,w*.35);if(N>.2&&Math.floor(tn*1.5)%2){x.fillStyle="#ff3b3b";x.fillRect(a-1,t1-w*1.9,2,2)}}
-    for(const [A,D,cl] of [[-1450,480,"#ff6a4d"],[-1250,500,"#ffffff"],[-1050,470,"#1f6fd1"],[-800,520,"#ffffff"]])planeSide(x,...P(A,D,0),f/D,cl,N)}
+    for(const [A,D,cl] of [[-1450,480,"#ff6a4d"],[-1250,500,"#ffffff"],[-1050,470,"#1f6fd1"],[-800,520,"#ffffff"]])planeSide(x,...P(A,D,0),f/D,cl,N)}}
   // aircraft parked at the stand, close to the window
   if(st.taxi){x.strokeStyle=N>.5?"#8a7424":"#e8b923";for(const[A0,w0]of[[34,1.3]]){x.lineWidth=Math.max(1,f*.25/40*w0);x.beginPath();x.moveTo(f*A0/16,f*h/16);x.lineTo(f*A0/900,f*h/900);x.stroke()}
     for(const D of[60,140]){x.lineWidth=Math.max(1,f*.2/D);x.beginPath();x.moveTo(-W,f*h/D);x.lineTo(W,f*h/D);x.stroke()}
@@ -1301,15 +1440,16 @@ function wvWorld(x,W,H,st,o){if(!(o.f>5)||!isFinite(o.f)||!(W>10)||!(H>10))retur
   if(!st.taxi&&!st.env){speedLines(x,W,H,f,h,st.v,N);if(ap&&h<500)for(const A of[-560,420,1500,2600]){const D=64;windsock(x,f*(A-camX)/D,f*h/D,f/D,N,tn)}}
   let fog=0;if(h>base-300&&h<top+300)fog=Math.max(0,1-Math.min(Math.abs(h-base),Math.abs(h-top),h>base&&h<top?0:9e9)/300);if(h>base&&h<top)fog=.62;
   const cov=h>top?st.cov:1;if(st.env){wvHigh(x,W,H,N,ck);wvTowns(x,W,H,f,h,camX,N,BIG);wvSea(x,W,H,f,h,camX,N,ck,haze,BIG,W*.22)}
-  if(h>top){x.globalAlpha=cov;const yc=f*(h-top)/60000,P=PTPAL[ck],g2=x.createLinearGradient(0,yc,0,yc+f*(h-top)/2500);g2.addColorStop(0,lerpC(P.mid,haze,.5));g2.addColorStop(.4,lerpC(P.lit,P.mid,.5)+"d8");g2.addColorStop(1,lerpC(P.sh,P.mid,.4)+"90");x.fillStyle=g2;x.fillRect(-BIG,yc,BIG*2,BIG);x.globalAlpha=1}
+  if(h>top&&!GL){x.globalAlpha=cov;const yc=f*(h-top)/60000,P=PTPAL[ck],g2=x.createLinearGradient(0,yc,0,yc+f*(h-top)/2500);g2.addColorStop(0,lerpC(P.mid,haze,.5));g2.addColorStop(.4,lerpC(P.lit,P.mid,.5)+"d8");g2.addColorStop(1,lerpC(P.sh,P.mid,.4)+"90");x.fillStyle=g2;x.fillRect(-BIG,yc,BIG*2,BIG);x.globalAlpha=1}
   if(h>=1100)backdrop();
-  const CB=[];for(let D=160;D<60000;D*=1.25)CB.push(D);
+  if(GL)artClouds(x,W,H,f,h,camX,N,ck,tn,cov,base,top);
+  const CB=[];if(!GL)for(let D=160;D<60000;D*=1.25)CB.push(D);
   for(let j=CB.length-1;j>=0;j--){const D=CB[j],above=h>top;if(!above&&j%3)continue;const Rr=(above?150:120)*Math.pow(D/300,.55),sp=Rr*(above?.9:1.2),k0=Math.floor((camX*.98-span(D))/sp),k1=Math.ceil((camX*.98+span(D))/sp);
     for(let k=k0;k<=Math.min(k1,k0+400);k++){const r=wvHash(k,j*7+1);const th=above?.035+.265*cov:D>5000?.075:.15;if(r>th)continue;const zc=above?top:base+(top-base)*wvHash(j,k*3+5)*.6,dd=D*(1+.25*wvHash(k*5,j)),A=k*sp+sp*wvHash(k,j)-camX*.98,dz=h-zc;
       const im=above?PC.flat[k&3]:r<.06?PC.heap[k&3]:PC.puff[k&3],rw=f*Rr*(above?2.7:2.3)/dd,y=f*dz/dd,px=f*A/dd,ar=im.height/im.width;if(px<-W*.8||px>W*.8||Math.abs(y)>H*1.2||rw<2)continue;
       x.globalAlpha=above?.95*Math.min(1,(th-r)/.02):1;x.drawImage(im,px-rw,y-rw*2*ar*.9,rw*2,rw*2*ar)}}
   x.globalAlpha=1;
-  if(h>top){x.globalAlpha=.3+.7*cov;const P=PTPAL[ck],g3=x.createLinearGradient(0,f*(h-top)/60000-2,0,f*(h-top)/9000);g3.addColorStop(0,lerpC(P.mid,haze,.6));g3.addColorStop(1,lerpC(P.mid,haze,.6)+"00");x.fillStyle=g3;x.fillRect(-BIG,f*(h-top)/60000-2,BIG*2,f*(h-top)/9000);x.globalAlpha=1}
+  if(h>top&&!GL){x.globalAlpha=.3+.7*cov;const P=PTPAL[ck],g3=x.createLinearGradient(0,f*(h-top)/60000-2,0,f*(h-top)/9000);g3.addColorStop(0,lerpC(P.mid,haze,.6));g3.addColorStop(1,lerpC(P.mid,haze,.6)+"00");x.fillStyle=g3;x.fillRect(-BIG,f*(h-top)/60000-2,BIG*2,f*(h-top)/9000);x.globalAlpha=1}
   x.restore();
   if(fog>0){const P=PTPAL[ck];x.fillStyle=lerpC(P.lit,P.sh,.25);x.globalAlpha=fog;x.fillRect(0,0,W,H);x.globalAlpha=1;
     }
@@ -1317,7 +1457,7 @@ function wvWorld(x,W,H,st,o){if(!(o.f>5)||!isFinite(o.f)||!(W>10)||!(H>10))retur
   // wing (fixed to the aircraft), drawn in screen space around the window
   if(!o.noWing)wingVapour(x,o.cx+sh[0]*.4,o.cy+sh[1]*.4,o.ww,o.wh,st,(st.v>60&&st.v<140&&h>3&&h<900?.55*sstep(3,40,h)*(1-sstep(120,700,h)):0)*(N>.5?.4:1)+fog*.5,tn);
   if(!o.noWing)wing(x,o.cx+sh[0]*.4,o.cy+sh[1]*.4,o.ww,o.wh,st,N,tn)}
-function planeBig(x,a,b,s,col,N,ng){const L=38*s,H=4.2*s;x.save();x.translate(a,b-H*1.05);
+function planeBig(x,a,b,s,col,N,ng){if(artPlane(x,a,b,s,col,N,ng))return;const L=38*s,H=4.2*s;x.save();x.translate(a,b-H*1.05);
   const wh=N>.5?"#454c57":"#f7f8fa",sh2=N>.5?"#2b3038":"#c9ced6";let g=x.createLinearGradient(0,-H,0,0);g.addColorStop(0,wh);g.addColorStop(.55,wh);g.addColorStop(1,sh2);
   // far wing + engine
   x.fillStyle=N>.5?"#2b3038":"#b9c0c9";x.beginPath();x.moveTo(-L*.02,-H*.35);x.lineTo(L*.16,-H*.35);x.lineTo(-L*.14,H*.55);x.lineTo(-L*.2,H*.55);x.closePath();x.fill();
@@ -1337,14 +1477,15 @@ function planeBig(x,a,b,s,col,N,ng){const L=38*s,H=4.2*s;x.save();x.translate(a,
   x.fillStyle="#1b1d20";if(!ng)for(const gx of[L*.36,-L*.08,-L*.04]){x.fillRect(gx-L*.002,0,L*.004,H*.55);x.beginPath();x.arc(gx,H*.75,H*.22,0,7);x.fill()}
   if(N>.3){const t=performance.now();if(t%1300<90){x.fillStyle="#fff";x.fillRect(-L*.47,-H*3.5,3,3)}x.fillStyle="#ff3b3b";x.fillRect(-L*.02,-H*1.1,3,3)}
   x.restore()}
-function planeSide(x,a,b,s,col,N,moving){const L=38*s,Hh=4*s;if(a+L<-4000||a-L>4000)return;x.save();x.translate(a,b-Hh*1.1);const body=N>.5?"#3a414b":"#f2f4f6";
+function planeSide(x,a,b,s,col,N,moving){if(artPlane(x,a,b,s,col,N))return;const L=38*s,Hh=4*s;if(a+L<-4000||a-L>4000)return;x.save();x.translate(a,b-Hh*1.1);const body=N>.5?"#3a414b":"#f2f4f6";
   x.fillStyle=body;x.beginPath();x.moveTo(-L*.5,0);x.quadraticCurveTo(-L*.5,-Hh,-L*.38,-Hh);x.lineTo(L*.42,-Hh);x.quadraticCurveTo(L*.52,-Hh,L*.5,-Hh*.2);x.lineTo(L*.5,0);x.closePath();x.fill();
   x.fillStyle=N>.5?"#2a2f36":col;x.beginPath();x.moveTo(-L*.36,-Hh);x.lineTo(-L*.5,-Hh*3.2);x.lineTo(-L*.42,-Hh*3.2);x.lineTo(-L*.22,-Hh);x.closePath();x.fill();
   x.fillStyle=N>.5?"#ffd98a":"#3b4653";for(let i=0;i<14;i++)x.fillRect(-L*.3+i*L*.05,-Hh*.72,Math.max(.6,L*.012),Math.max(.6,Hh*.18));
   x.fillStyle=N>.5?"#22272e":"#9aa4ae";x.fillRect(-L*.05,-Hh*.15,L*.25,Hh*.3);x.fillStyle="#222";x.fillRect(L*.3,0,Math.max(1,L*.02),Hh*.4);x.fillRect(-L*.05,0,Math.max(1,L*.025),Hh*.4);
   if(N>.3){const t=performance.now();if(t%1300<90){x.fillStyle="#fff";x.fillRect(-L*.5,-Hh*3.2,2,2)}x.fillStyle="#ff3b3b";x.fillRect(-L*.02,-Hh*1.15,2,2)}x.restore()}
 function wing(x,cx,cy,ww,wh,st,N,tn){const fl=st.flaps,flex=wh*(.022-.05*st.lift)+(Math.sin(tn*2.3)*.5+Math.sin(tn*5.1)*.3)*(st.shake*.9+Math.abs(st.bump)*.8)*wh/420-st.bump*wh/300,tip=[cx-ww*.34,cy+wh*.12+flex],root=[cx+ww*.62,cy+wh*.28];
-  const D=N>.5,te0=[tip[0]+ww*.1,tip[1]+wh*.03],te1=[cx+ww*.3,cy+wh*.74],cr=[root[0],cy+wh*.74];
+  const D=N>.5,SKF=!D&&wvSky(WV.hour).dusk>.35,te0=[tip[0]+ww*.1,tip[1]+wh*.03],te1=[cx+ww*.3,cy+wh*.74],cr=[root[0],cy+wh*.74];
+  const WA=!WV.noArt&&art("ala",D?"n":wvSky(WV.hour).dusk>.35?"s":"d");if(WA)artWing(x,WA,cx,cy,ww,wh,flex,tip,root);else{
   // engine nacelle hanging under the wing near the root
   x.save();const ex=cx+ww*.28,ey=cy+wh*.45;let g=x.createLinearGradient(ex,ey-wh*.09,ex,ey+wh*.09);g.addColorStop(0,D?"#3a414b":"#f6f4ef");g.addColorStop(.55,D?"#252a31":"#c9cac6");g.addColorStop(1,D?"#14171b":"#8b8f92");x.fillStyle=g;x.beginPath();x.ellipse(ex,ey,ww*.17,wh*.085,-.08,0,7);x.fill();x.fillStyle=D?"#0b0d10":"#3b4046";x.beginPath();x.ellipse(ex+ww*.15,ey-wh*.01,ww*.03,wh*.07,-.08,0,7);x.fill();x.restore();
   // upper surface: bright along the leading edge, greyer toward the trailing edge
@@ -1356,17 +1497,20 @@ function wing(x,cx,cy,ww,wh,st,N,tn){const fl=st.flaps,flex=wh*(.022-.05*st.lift
   // panel lines and a painted walkway line
   x.strokeStyle=D?"#00000030":"#7d84891a";x.lineWidth=Math.max(1,ww*.002);for(let i=1;i<5;i++){const t=i/5,ax=tip[0]+(root[0]-tip[0])*t,ay=tip[1]+(root[1]-tip[1])*t,bx=te0[0]+(te1[0]-te0[0])*t,by=te0[1]+(te1[1]-te0[1])*t;x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke()}
   for(const q of[.35,.7]){x.beginPath();x.moveTo(tip[0]+(te0[0]-tip[0])*q,tip[1]+(te0[1]-tip[1])*q);x.lineTo(root[0]+(te1[0]-root[0])*q,root[1]+(te1[1]-root[1])*q);x.stroke()}
+  }
   // flaps along the trailing edge
-  if(fl>0){x.fillStyle=D?"#22272e":"#cfd1cd";x.beginPath();const a=[te0[0]+(te1[0]-te0[0])*.35,te0[1]+(te1[1]-te0[1])*.35+flex*.6],b=te1;x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.lineTo(b[0],b[1]+wh*.1*fl);x.lineTo((a[0]+b[0])/2-ww*.02*fl,(a[1]+b[1])/2+wh*.075*fl);x.lineTo(a[0],a[1]+wh*.05*fl);x.closePath();x.fill();x.strokeStyle="#00000030";x.stroke()}
+  if(fl>0){x.fillStyle=D?"#22272e":(SKF?"#c9a9ac":"#c3ceda");x.beginPath();const a=[te0[0]+(te1[0]-te0[0])*.35,te0[1]+(te1[1]-te0[1])*.35+flex*.6],b=te1;x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.lineTo(b[0],b[1]+wh*.1*fl);x.lineTo((a[0]+b[0])/2-ww*.02*fl,(a[1]+b[1])/2+wh*.075*fl);x.lineTo(a[0],a[1]+wh*.05*fl);x.closePath();x.fill();x.strokeStyle="#00000030";x.stroke()}
+  if(!WA)
   // flap-track fairings: grey canoes under the trailing edge
   for(let i=0;i<3;i++){const t=.3+i*.2,px=te0[0]+(te1[0]-te0[0])*t,py=te0[1]+(te1[1]-te0[1])*t;g=x.createLinearGradient(px,py-wh*.02,px,py+wh*.05);g.addColorStop(0,D?"#2a3038":"#c9ccc9");g.addColorStop(1,D?"#14171b":"#7f868b");x.fillStyle=g;x.beginPath();x.moveTo(px-ww*.04,py-wh*.01);x.quadraticCurveTo(px+ww*.02,py+wh*.055,px+ww*.09,py+wh*.035);x.lineTo(px+ww*.06,py-wh*.005);x.closePath();x.fill()}
-  if(st.ail){const a=[te0[0]+(te1[0]-te0[0])*.06,te0[1]+(te1[1]-te0[1])*.06],b=[te0[0]+(te1[0]-te0[0])*.3,te0[1]+(te1[1]-te0[1])*.3],d=wh*.028*st.ail;x.fillStyle=st.ail>0?(D?"#1d2127":"#b4babd"):(D?"#343b45":"#f4f5f3");x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.lineTo(b[0]-ww*.012,b[1]+d);x.lineTo(a[0]-ww*.012,a[1]+d);x.closePath();x.fill();x.strokeStyle="#00000022";x.stroke()}
+  if(st.ail){const a=[te0[0]+(te1[0]-te0[0])*.06,te0[1]+(te1[1]-te0[1])*.06],b=[te0[0]+(te1[0]-te0[0])*.3,te0[1]+(te1[1]-te0[1])*.3],d=wh*.028*st.ail;x.fillStyle=st.ail>0?(D?"#1d2127":(SKF?"#b3929b":"#a9b8c8")):(D?"#343b45":(SKF?"#e6c8c4":"#eef2f5"));x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.lineTo(b[0]-ww*.012,b[1]+d);x.lineTo(a[0]-ww*.012,a[1]+d);x.closePath();x.fill();x.strokeStyle="#00000022";x.stroke()}
   // spoilers raised on touchdown
-  if(st.spoil>0){x.fillStyle=D?"#2a3038":"#d6d8d4";for(let i=0;i<4;i++){const t=.25+i*.13,px=tip[0]+(root[0]-tip[0])*t,py=tip[1]+(root[1]-tip[1])*t+wh*.06;x.beginPath();x.moveTo(px,py);x.lineTo(px+ww*.1,py+wh*.02);x.lineTo(px+ww*.1,py+wh*.02-wh*.06*st.spoil);x.lineTo(px,py-wh*.05*st.spoil);x.closePath();x.fill()}}
-  // swept winglet in the airline red-orange, lit edge, nav + strobe lights
+  if(st.spoil>0){x.fillStyle=D?"#2a3038":(SKF?"#d4b4b4":"#dbe2e9");for(let i=0;i<4;i++){const t=.25+i*.13,px=tip[0]+(root[0]-tip[0])*t,py=tip[1]+(root[1]-tip[1])*t+wh*.06;x.beginPath();x.moveTo(px,py);x.lineTo(px+ww*.1,py+wh*.02);x.lineTo(px+ww*.1,py+wh*.02-wh*.06*st.spoil);x.lineTo(px,py-wh*.05*st.spoil);x.closePath();x.fill()}}
+  if(!WA){// swept winglet in the airline red-orange, lit edge, nav + strobe lights
   const w0=[te0[0]-ww*.01,te0[1]],w1=[tip[0]-ww*.035,tip[1]-wh*.2],w2=[tip[0]+ww*.025,tip[1]-wh*.19];g=x.createLinearGradient(w1[0],w1[1],w0[0],w0[1]);g.addColorStop(0,D?"#3a2a28":"#f0623a");g.addColorStop(1,D?"#262b33":"#d2462a");x.fillStyle=g;
   x.beginPath();x.moveTo(tip[0]-ww*.005,tip[1]);x.quadraticCurveTo(tip[0]-ww*.03,tip[1]-wh*.08,w1[0],w1[1]);x.quadraticCurveTo((w1[0]+w2[0])/2,w1[1]-wh*.01,w2[0],w2[1]);x.quadraticCurveTo(w0[0]-ww*.01,tip[1]-wh*.07,w0[0],w0[1]);x.closePath();x.fill();
   x.strokeStyle=D?"#4a3a38":"#ff9a70";x.lineWidth=Math.max(1,ww*.004);x.beginPath();x.moveTo(tip[0]-ww*.005,tip[1]);x.quadraticCurveTo(tip[0]-ww*.03,tip[1]-wh*.08,w1[0],w1[1]);x.stroke();
+  }
   x.fillStyle="#ff2a2a";x.beginPath();x.arc(tip[0]+ww*.01,tip[1]+wh*.02,Math.max(1.5,ww*.006),0,7);x.fill();
   const t=performance.now()%1500,on=t<70||(t>180&&t<240);if(on){const gg=x.createRadialGradient(tip[0],tip[1],0,tip[0],tip[1],ww*(D?.32:.1));gg.addColorStop(0,D?"#ffffffee":"#ffffffcc");gg.addColorStop(1,"#ffffff00");x.fillStyle=gg;x.fillRect(tip[0]-ww*.4,tip[1]-ww*.4,ww*.8,ww*.8)}
   if(st.lights&&N>.4){const gg=x.createRadialGradient(cx-ww*.1,cy+wh*.6,0,cx-ww*.1,cy+wh*.6,ww*.7);gg.addColorStop(0,"#fff6d044");gg.addColorStop(1,"#fff6d000");x.fillStyle=gg;x.fillRect(cx-ww,cy,ww*2,wh)}}
@@ -1374,9 +1518,9 @@ function wing(x,cx,cy,ww,wh,st,N,tn){const fl=st.flaps,flex=wh*(.022-.05*st.lift
 function wvFrame(cv,mode,p,dtS,opt){opt=opt||{};const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const T0=performance.now();if(!cv._q)cv._q=1;const dp=Math.min(w<700?2:1.5,devicePixelRatio||1)*cv._q,W=Math.round(w*dp),H=Math.round(h*dp);if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
   const st=wvState(mode,p,dtS);if(opt.taxi)st.taxi=1;const x=cv.getContext("2d"),term=opt.terminal;
   const bare=opt.bare,wh=term?H*.96:bare?H*.92:Math.min(H*.7,W>H?W*.58:W*1.1),ww=term?W*.96:bare?W*.92:wh*.8,cx=W/2,cy=term||bare?H/2:H*(opt.low&&H>W?.36:.46);
-  const N=wvSky(WV.hour).n,pf={f:(term?ww*(w<500?.8:.55):ww*1.15),cx,cy,ww,wh,hor:term?-H*.05:-wh*.13,noWing:term};
+  const N=wvSky(WV.hour).n,pf={f:(term?ww*(w<500?.8:.55):ww*1.15),cx,cy,ww,wh,bare,hor:term?-H*.05:-wh*.13,noWing:term};
   // resolution follows the real frame rate, checked every 40 frames so it never flickers
-  {const nw=T0,d=nw-(cv._t||nw);cv._t=nw;if(d<200){cv._n=(cv._n||0)+1;cv._s=(cv._s||0)+(cv._c||0)}if(cv._n>=40){const ms=cv._s/cv._n;cv._n=cv._s=0;if(ms>19&&cv._q>.55){cv._q=Math.max(.55,cv._q*.85);cv._dn=1}else if(ms<8&&cv._q<1&&!cv._dn)cv._q=Math.min(1,cv._q*1.1)}}
+  {const nw=T0,d=nw-(cv._t||nw);cv._t=nw;if(d<600){cv._n=(cv._n||0)+1;cv._s=(cv._s||0)+(cv._c||0);cv._d2=(cv._d2||0)+d}if(cv._n>=40){const ms=cv._s/cv._n,fr=cv._d2/cv._n;cv._n=cv._s=cv._d2=0;if((ms>19||fr>46)&&(cv._q>.55||GND.k>.35)){cv._q=Math.max(.55,cv._q*.85);cv._dn=1;GND.k=Math.max(.35,GND.k*.75)}else if(ms<8&&cv._q<1&&!cv._dn)cv._q=Math.min(1,cv._q*1.1)}}
   const cost=()=>{cv._c=performance.now()-T0;cv._ms=cv._ms?cv._ms*.9+cv._c*.1:cv._c};
   x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;
   if(bare||term){wvWorld(x,W,H,st,pf);
@@ -1568,11 +1712,11 @@ function wvSea(x,W,H,f,h,camX,N,ck,haze,BIG,sunX){if(!ENV.segs.length)return;con
     x.closePath();
     // pale beach line and shallow water along the coast
     const shore=(A0,c,lw)=>{x.beginPath();DD.forEach((D,k)=>{const X=Math.max(-BIG,Math.min(BIG,f*edge(A0,D)/D));k?x.lineTo(X,yD(D)):x.moveTo(X,yD(D))});x.strokeStyle=c;x.lineWidth=lw;x.stroke()},sides=[s.A>-1e11?s.A:null,n?n.A:null].filter(v=>v!=null);
-    let g=x.createLinearGradient(0,yD(72000),0,H*.55);g.addColorStop(0,lerpC(ink[1],haze,.55));g.addColorStop(.18,ink[1]);g.addColorStop(1,ink[0]);x.fillStyle=g;x.fill();for(const A0 of sides)shore(A0,N>.5?"#24405a":"#efe2bd",4);x.save();x.clip();for(const A0 of sides){shore(A0,N>.5?"#1d466355":"#6fc7cf55",26);shore(A0,N>.5?"#1d466370":"#7fd3d480",12)}
+    const GL=GND.ready&&!WV.noArt;let g=x.createLinearGradient(0,yD(72000),0,H*.55);g.addColorStop(0,lerpC(ink[1],haze,.55));g.addColorStop(.18,ink[1]);g.addColorStop(1,ink[0]);x.fillStyle=g;if(!GL){x.fill();for(const A0 of sides)shore(A0,N>.5?"#24405a":"#efe2bd",4)}x.save();x.clip();if(!GL)for(const A0 of sides){shore(A0,N>.5?"#1d466355":"#6fc7cf55",26);shore(A0,N>.5?"#1d466370":"#7fd3d480",12)}
     // broad brush strokes: currents and wind lanes
-    for(let j=0;j<DD.length-3;j+=3){const D=DD[j],L=D*.8,sp=W*.75/f*D,k0=Math.floor((camX-sp)/L),k1=Math.ceil((camX+sp)/L);for(let k=k0;k<=k1;k++){const r=wvHash(k,j+300);if(r>.5)continue;const px=f*(k*L+wvHash(j,k)*L-camX)/D,ww=f*L*(.4+r)/D,hh=Math.max(1,(yD(D)-yD(DD[j+3]))*(.12+r*.3));x.globalAlpha=.10+r*.2;x.fillStyle=r<.25?"#ffffff":(N>.5?"#050d1c":"#0f4a86");x.beginPath();x.ellipse(px,yD(D),ww/2,hh/2,0,0,7);x.fill()}}
+    if(!GL)for(let j=0;j<DD.length-3;j+=3){const D=DD[j],L=D*.8,sp=W*.75/f*D,k0=Math.floor((camX-sp)/L),k1=Math.ceil((camX+sp)/L);for(let k=k0;k<=k1;k++){const r=wvHash(k,j+300);if(r>.5)continue;const px=f*(k*L+wvHash(j,k)*L-camX)/D,ww=f*L*(.4+r)/D,hh=Math.max(1,(yD(D)-yD(DD[j+3]))*(.12+r*.3));x.globalAlpha=.10+r*.2;x.fillStyle=r<.25?"#ffffff":(N>.5?"#050d1c":"#0f4a86");x.beginPath();x.ellipse(px,yD(D),ww/2,hh/2,0,0,7);x.fill()}}
     // glitter under the sun or the moon
-    for(let i=0;i<70;i++){const u=wvHash(i,61),yy=yD(72000)+u*u*H*.5,tw=.5+.5*Math.sin(tn*(1.4+wvHash(i,62)*2)+i);x.globalAlpha=tw*(N>.5?.35:.6)*(1-u*.6);x.fillStyle=ck=="s"?"#ffe3b8":"#ffffff";const wd=2+u*11;x.fillRect(sunX+(wvHash(i,63)-.5)*W*(.07+u*.3)-wd/2,yy,wd,1+u*1.5)}
+    if(!GL)for(let i=0;i<70;i++){const u=wvHash(i,61),yy=yD(72000)+u*u*H*.5,tw=.5+.5*Math.sin(tn*(1.4+wvHash(i,62)*2)+i);x.globalAlpha=tw*(N>.5?.35:.6)*(1-u*.6);x.fillStyle=ck=="s"?"#ffe3b8":"#ffffff";const wd=2+u*11;x.fillRect(sunX+(wvHash(i,63)-.5)*W*(.07+u*.3)-wd/2,yy,wd,1+u*1.5)}
     x.globalAlpha=1;
     // islands and ships at fixed places of the sea
     for(let j=0;j<5;j++){const D=9000*Math.pow(1.5,j),L=D*4.4,k0=Math.floor((camX-D*1.4)/L)-1,k1=Math.ceil((camX+D*1.4)/L)+1;for(let k=k0;k<=k1;k++){const A=k*L+wvHash(k,j+80)*L*.6-camX,px=f*A/D,py=yD(D),r=wvHash(k,j+90);
@@ -1637,23 +1781,23 @@ $("cineB").onclick=()=>cine(true);$("cineX").onclick=()=>cine(false);$("cineH").
 $("cine").addEventListener("pointermove",cinWake);$("cine").addEventListener("pointerdown",cinWake);addEventListener("keydown",e=>{if(!CIN)return;if(e.key=="Escape")cine(false);else cinWake()});
 // ---------- motion: smooth flight states, live airport apron, speed cues, cached cabin wall ----------
 // scenery speed while cruising: faster than life so that the movement can be seen
-const CRV=620;
+const CRV=620,EYE=4.6;
 const sstep=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
 // continuous vibration made of a few sines, instead of a random jump on every frame
 function vib(t,a){return a?[a*(.45*Math.sin(t*61)*Math.sin(t*7.3)+.3*Math.sin(t*37+1)),a*(.55*Math.sin(t*53+2)*Math.sin(t*5.1+1)+.35*Math.sin(t*29))]:[0,0]}
 // what the aircraft is doing at progress p (0..1) of each scene; every curve is continuous
-function wvState(mode,p,dtS){let v=0,h=2.6,pitch=0,bank=0,shake=0,flaps=1,gear=1,spoil=0,lights=1,cov=1,env=0,lift=0,bump=0,ail=0;const t=performance.now()/1000;
-  if(mode=="to"){const q=Math.max(0,(p-.12)/.43),c=Math.max(0,(p-.55)/.45);v=p<.55?84*Math.pow(q,1.2):84+46*sstep(0,.8,c);h=2.6+3300*Math.pow(c,2.05);
+function wvState(mode,p,dtS){let v=0,h=EYE,pitch=0,bank=0,shake=0,flaps=1,gear=1,spoil=0,lights=1,cov=1,env=0,lift=0,bump=0,ail=0;const t=performance.now()/1000;
+  if(mode=="to"){const q=Math.max(0,(p-.12)/.43),c=Math.max(0,(p-.55)/.45);v=p<.55?84*Math.pow(q,1.2):84+46*sstep(0,.8,c);h=EYE+3300*Math.pow(c,2.05);
     pitch=13*sstep(.485,.62,p)-4.5*sstep(.72,1,p);bank=15*(sstep(.7,.79,p)-sstep(.86,.97,p));ail=(sstep(.69,.73,p)-sstep(.73,.8,p))-(sstep(.85,.89,p)-sstep(.89,.97,p));
     lift=sstep(.3,.62,p);shake=p<.12?.25+.35*sstep(.05,.12,p):p<.55?.6+1.9*q:1.9*(1-sstep(.55,.6,p))+.3+.9*Math.exp(-Math.pow((h-1600)/500,2));
     bump=p<.55?q*.8*Math.pow(Math.abs(Math.sin(WV.camX/7.5)),14):0;flaps=.55*(1-sstep(.74,.9,p));gear=p<.66?1:0;lights=1-sstep(.8,.84,p)}
-  else if(mode=="ld"){if(p<.6){const q=p/.6;v=82-5*q;h=2.6+2700*Math.pow(1-q,1.6);pitch=1.5+3.6*sstep(.86,1,q);bank=-12*(sstep(0,.09,q)-sstep(.14,.27,q))+1.4*Math.sin(q*19)*(1-sstep(.8,.97,q))*sstep(.3,.4,q);ail=.7*Math.cos(q*19)*sstep(.3,.4,q);
+  else if(mode=="ld"){if(p<.6){const q=p/.6;v=82-5*q;h=EYE+2700*Math.pow(1-q,1.6);pitch=1.5+3.6*sstep(.86,1,q);bank=-12*(sstep(0,.09,q)-sstep(.14,.27,q))+1.4*Math.sin(q*19)*(1-sstep(.8,.97,q))*sstep(.3,.4,q);ail=.7*Math.cos(q*19)*sstep(.3,.4,q);
       shake=.35+.8*Math.exp(-Math.pow((h-1600)/500,2));lights=sstep(.4,.45,q);flaps=.35*sstep(.05,.25,q)+.65*sstep(.4,.6,q);lift=1;gear=q>.42?1:0}
     else{const q=(p-.6)/.4,s=q*9.6;v=70*Math.pow(1-q,1.5)*(q<1?1:0)+7*sstep(0,.12,1-q);pitch=5.1*(1-sstep(.03,.2,q));shake=2.6*Math.exp(-s*1.6)+1.3*(1-q)*(v>8?1:.3);bump=-3.2*Math.exp(-s*2.2)*Math.cos(s*8)*sstep(0,.004,q);spoil=sstep(.02,.07,q)*(1-sstep(.8,.92,q));lift=1-sstep(.02,.16,q)}}
   else if(mode=="cruise"){cov=ENV.cov==null?1:ENV.cov;env=1;v=CRV;h=11000;gear=0;flaps=0;lights=0;lift=1;
     // long lazy corrections of the autopilot and, now and then, a patch of light turbulence
     const tb=Math.max(0,vnoise(77,t/26)-.62)/.38;bank=1.9*Math.sin(t/17)+.9*Math.sin(t/7.3);ail=.4*Math.cos(t/7.3);shake=.12+tb*1.6;bump=tb*2.2*Math.sin(t*2.1)*Math.sin(t*.83)}
-  else if(mode=="gate"){h=3.2;shake=.05;const s=WV.tx?t-WV.tx:0;if(s>0){v=7.5*sstep(.6,5,s);shake=.15+.35*v/7.5;bump=.5*v/7.5*Math.sin(WV.camX*.7)*Math.sin(WV.camX*.23);flaps=.55*sstep(2,7,s)}else flaps=0}
+  else if(mode=="gate"){h=EYE+.4;shake=.05;const s=WV.tx?t-WV.tx:0;if(s>0){v=7.5*sstep(.6,5,s);shake=.15+.35*v/7.5;bump=.5*v/7.5*Math.sin(WV.camX*.7)*Math.sin(WV.camX*.23);flaps=.55*sstep(2,7,s)}else flaps=0}
   else if(mode=="apron"){v=0;h=14;flaps=0;lights=0}
   let S2={v,h,pitch,bank,shake,flaps,gear,spoil,lights,cov,env,lift,bump,ail};
   // change of scene: glide from the last drawn state instead of jumping
@@ -1666,7 +1810,7 @@ function planeAt(x,a,b,s,col,N,o){o=o||{};if(o.sh!=null&&s>.3){x.fillStyle="#000
   x.save();x.translate(a,b);x.scale(o.dir||1,1);if(o.rot)x.rotate(-o.rot*R);planeBig(x,0,0,s,col,N,o.ng);x.restore()}
 const LIV=["#2f6fd6","#1fa37a","#f2b01e","#7a4fd1","#d63d5c","#ff5a36"];
 // ground vehicles: kind 0 baggage tug with trolleys, 1 bus, 2 fuel truck, 3 follow-me car, 4 catering truck
-function vehicle(x,a,b,s,kind,dir,N,tn,up){x.save();x.translate(a,b);x.scale(dir,1);const D=N>.5,B=(u,w,y,h,c)=>{x.fillStyle=c;x.beginPath();x.roundRect(u*s,-(y+h)*s,w*s,h*s,Math.min(.35,h*.3)*s);x.fill()},W=(...us)=>{for(const u of us){x.fillStyle="#1d2025";x.beginPath();x.arc(u*s,-.45*s,.5*s,0,7);x.fill();x.fillStyle="#8a9099";x.beginPath();x.arc(u*s,-.45*s,.2*s,0,7);x.fill()}},c=(d,n)=>D?n:d;
+function vehicle(x,a,b,s,kind,dir,N,tn,up){if(artVeh(x,a,b,s,kind,dir,N,tn,up))return;x.save();x.translate(a,b);x.scale(dir,1);const D=N>.5,B=(u,w,y,h,c)=>{x.fillStyle=c;x.beginPath();x.roundRect(u*s,-(y+h)*s,w*s,h*s,Math.min(.35,h*.3)*s);x.fill()},W=(...us)=>{for(const u of us){x.fillStyle="#1d2025";x.beginPath();x.arc(u*s,-.45*s,.5*s,0,7);x.fill();x.fillStyle="#8a9099";x.beginPath();x.arc(u*s,-.45*s,.2*s,0,7);x.fill()}},c=(d,n)=>D?n:d;
   x.fillStyle="#00000030";const L=[13,11,9.5,4.4,8.4][kind];x.beginPath();x.ellipse((kind?0:-4)*s,0,L*.56*s,.5*s,0,0,7);x.fill();
   if(kind==0){B(-1.4,3,.5,.9,c("#e9b21d","#6b571c"));B(-1.3,1.1,1.3,1,c("#e9b21d","#6b571c"));W(-.8,1);for(let i=0;i<3;i++){const u=-5-i*3.4;B(u,2.9,.7,.25,c("#6d7680","#30353c"));B(u+.15,1.2,.95,.95,c(["#b5483a","#33598f","#7c5a3a"][i],"#2c3038"));B(u+1.45,1.2,.95,.7,c(["#39495a","#c78a3a","#4f7a52"][i],"#262a31"));W(u+.6,u+2.3);x.fillStyle="#50565e";x.fillRect((u+2.9)*s,-.75*s,.7*s,.12*s)}}
   else if(kind==1){B(-5.4,10.8,.5,2.7,c("#f4f2ec","#4a5059"));B(-5,8.8,1.7,1.05,D?"#ffd98a":"#3a5872");B(4,1.2,1.4,1.4,D?"#ffe9b8":"#4d7190");B(-5.4,10.8,.75,.35,c("#ff6a4d","#7d3a30"));W(-3.5,3.4)}
@@ -1680,7 +1824,7 @@ function walker(x,a,b,s,dir,N,t,vest,wand){x.save();x.translate(a,b);x.scale(dir
 // everything that moves outside the terminal window (metres on the ground, camera at A=0)
 function apronLife(x,f,h,N,haze,tn){const Y=D=>f*h/D,at=(A,D)=>f*A/D,D0=N>.5;
   // the runway, with take-offs and landings one after the other
-  const RD=330;x.fillStyle=lerpC(D0?"#14171b":"#7f8280",haze,.18);x.fillRect(-4000,Y(372),8000,Y(298)-Y(372));x.fillStyle=D0?"#c9c3a8":"#f4f2ea";for(let k=-14;k<14;k++)x.fillRect(at(k*48,RD),Y(RD)-.7,at(26,RD),1.4);
+  const RD=330,GL=GND.ready&&!WV.noArt;if(GL)artTerm(x,f,h,N,tn);else{x.fillStyle=lerpC(D0?"#14171b":"#7f8280",haze,.18);x.fillRect(-4000,Y(372),8000,Y(298)-Y(372))}x.fillStyle=D0?"#c9c3a8":"#f4f2ea";for(let k=-14;k<14;k++)x.fillRect(at(k*48,RD),Y(RD)-.7,at(26,RD),1.4);
   const T=30,cyc=Math.floor(tn/T),u=tn%T,ld=cyc&1,col=LIV[(wvHash(cyc,11)*5)|0],reach=430;
   if(!ld){const s=Math.max(0,u-2),A=-reach+3.1*s*s*.9,al=s>11.2?Math.pow(s-11.2,1.75)*1.9:0,ro=12*sstep(10,13,s);if(A<reach*2.2)planeAt(x,at(A,RD),Y(RD)-f*al/RD,f/RD*1.15,col,N,{rot:ro,sh:f*al/RD,alt:al,ng:s>14})}
   else{const s=u,A=-reach*1.55+78*s-1.75*s*s*(s>7?1:1),al=s<7?Math.pow((7-s)/7,1.25)*46:0,ro=s<7?3+3*sstep(5,7,s):6*(1-sstep(7,9,s));if(A<reach*2)planeAt(x,at(A,RD),Y(RD)-f*al/RD,f/RD*1.15,col,N,{rot:ro,sh:f*al/RD,alt:al});
@@ -1688,7 +1832,7 @@ function apronLife(x,f,h,N,haze,tn){const Y=D=>f*h/D,at=(A,D)=>f*A/D,D0=N>.5;
   // taxiing traffic, alternating direction
   {const P=78,c=Math.floor((tn+20)/P),s=(tn+20)%P,dir=c&1?-1:1,D=175;planeAt(x,at(dir*(-230+6.2*s),D),Y(D)+Math.sin(tn*3)*.25,f/D,LIV[(wvHash(c,21)*5)|0],N,{dir,sh:0})}
   // shuttle bus and follow-me car on the service road
-  {const s=(tn+3)%53,A=150-8.5*s;vehicle(x,at(A,128),Y(128),f/128,3,-1,N,tn)}{const s=(tn+11)%37,A=-125+7.2*s;vehicle(x,at(A,118),Y(118),f/118,1,1,N,tn)}
+  {const s=(tn+3)%53,A=-150+8.5*s;vehicle(x,at(A,128),Y(128),f/128,3,1,N,tn)}{const s=(tn+11)%37,A=-125+7.2*s;vehicle(x,at(A,118),Y(118),f/118,1,1,N,tn)}
   // our aircraft at the stand, with its beacon, and the ground crew working around it
   const D=62,A0=17,X=at(A0,D),y=Y(D),s=f/D;planeAt(x,X,y,s,"#ff5a36",N,{sh:0});const bc=(tn%1.25)<.14;if(bc){const g=x.createRadialGradient(X,y-5*s,0,X,y-5*s,5*s);g.addColorStop(0,"#ff4a3acc");g.addColorStop(1,"#ff4a3a00");x.fillStyle=g;x.fillRect(X-5*s,y-10*s,10*s,10*s)}
   {const c=tn%64,up=2.5*(sstep(8,14,c)-sstep(46,52,c)),off=c<6?(1-sstep(0,6,c))*-46:c>54?-46*sstep(54,64,c):0;vehicle(x,at(A0-15+off,58),Y(58),f/58,4,1,N,tn,up)}
@@ -1845,7 +1989,7 @@ function loop(ts){requestAnimationFrame(loop);const dt=Math.min(100,ts-(prevTs||
   if(S.view!="flight")bgFrame(ts);if(S.view=="setup")setupFrame(ts,dt);else if(S.view=="flight")flightFrame(ts,dt);else if(S.view=="term")termFrame(ts)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.view=="flight"&&S.fl&&S.fl.phase=="air"){tick();wake()}});
 VOL=ls.get("ve.vol",.7);$("vol").value=Math.round(VOL*100);
-const start=d=>{if(d&&d.S)S=Object.assign(S,d.S);show();requestAnimationFrame(loop)};
+const start=d=>{if(d&&d.S)S=Object.assign(S,d.S);show();requestAnimationFrame(loop);setTimeout(artLoad,S.fl||S.pend?50:1800)};
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
