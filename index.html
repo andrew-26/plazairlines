@@ -1188,7 +1188,7 @@ $("tBack").onclick=()=>{clearInterval(TT);S.view="pass";save();show()};
 let TFT=0;function termFrame(ts){if(ts-TFT<30)return;const dt=TFT?Math.min(.1,(ts-TFT)/1000):0;TFT=ts;const F=S.pend;if(!F)return;WV.hour=WV.fixH!=null?WV.fixH:hourIn(new Date(),OTZ(F.o));{const ap=$("apron"),hh=WV.hour,t=(hh>=21.5||hh<6.5)?"n":((hh>=19.5)||hh<8)?"s":"d";if(ap&&ap.dataset.t!=t)ap.dataset.t=t}WV.camX=-1000;wvFrame($("apr"),"apron",0,0,{terminal:1,taxi:1})}
 // ---------- painted look (watercolour / anime background style) shared by terminal, take-off/landing and cruise windows ----------
 const PT={cl:{},gr:null};
-const PTPAL={d:{hi:"#ffffff",lit:"#fbf9f3",mid:"#e4e9ee",sh:"#b3c3d7",base:"#8fa3bf",warm:"#fff1cf"},
+const PTPAL={d:{hi:"#fffdf4",lit:"#fbf8ec",mid:"#e5ece2",sh:"#b8d2d4",base:"#93b7c8",warm:"#fff1cf"},
   s:{hi:"#fff4e6",lit:"#ffe2cb",mid:"#f0c5b5",sh:"#c697a6",base:"#8d6e8d",warm:"#ffc58f"},
   n:{hi:"#6f7a97",lit:"#5c6684",mid:"#4b5471",sh:"#363e5a",base:"#252c44",warm:"#7d88a6"}};
 // paper grain: tiled noise used as a light overlay so the canvas reads as paint on paper
@@ -1230,7 +1230,7 @@ function ptClouds(k){if(PT.cl[k])return PT.cl[k];const P=PTPAL[k],m=(kind,cnt)=>
 function ptTree(x,a,b,s,dark,lit){x.fillStyle=dark;x.beginPath();x.arc(a,b,s,0,7);x.fill();if(s>1.6){x.fillStyle=lit;x.beginPath();x.arc(a-s*.25,b-s*.3,s*.6,0,7);x.fill()}}
 // ---------- painted world: textures, sprites and the ground plane drawn with WebGL ----------
 // Every picture lives in arte/*.webp and was made for this page; while they load (or without WebGL) the older vector scenery is used.
-const ARTV="3",ART={im:{},n:0,want:0,tc:{},list:{tx:["prado","campos","altura","mar","nubes_t","losas","asfalto"],sp:["montes","nube0","nube1","nube2","nube3","nube4","nube5","nube6","nube7","arbol0","arbol1","arbol2","mata0","casa0","palma","terminal","torre","avion","avion1","avion2","avion_v","ala","veh0","veh1","veh2","veh3","veh4"]}};
+const ARTV="4",ART={im:{},n:0,want:0,tc:{},list:{tx:["prado","campos","altura","mar","nubes_t","losas","asfalto"],sp:["montes","nube0","nube1","nube2","nube3","nube4","nube5","nube6","nube7","arbol0","arbol1","arbol2","mata0","casa0","palma","terminal","torre","avion","avion1","avion2","avion_v","ala","veh0","veh1","veh2","veh3","veh4"]}};
 // pictures that only some flights need (city skylines, hills): asked for the first time they are used
 function artLazy(n){if(ART.im[n]||ART.want<1)return ART.im[n]||null;ART.lz=ART.lz||{};if(!ART.lz[n]){ART.lz[n]=1;const im=new Image();im.decoding="async";im.onload=()=>{ART.im[n]=im};im.src="arte/"+n+".webp?v="+ARTV}return null}
 function artLoad(){if(ART.want)return;ART.want=1;const get=(n,cb)=>{const im=new Image();im.decoding="async";im.onload=()=>{ART.im[n]=im;ART.n++;cb&&cb(im)};im.onerror=()=>{ART.n++};im.src="arte/"+n+".webp?v="+ARTV};
@@ -1287,7 +1287,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/q-org;vec2 r=vec2(p
  c=mix(c,haze,(1.-exp(-D/hz))*mix(.95,.9,N));
  // layer of clouds seen from above
  if(h>top){float Dc=f*(h-top)/Yc,Ac=r.x*Dc/f;vec2 u=vec2(Ac+cam2.w,Dc)/30000.;vec3 k=texture2D(T4,u).rgb,k2=texture2D(T4,u*.31+.2).rgb;float l=k.r*.72+k2.r*.42;float al=smoothstep(1.02-cov*.98,1.22-cov*.86,l);al=mix(al,cov,smoothstep(20000.,90000.,Dc)*.85);
-  vec3 cc=mix(vec3(.66,.77,.92),vec3(1.,.995,.98),smoothstep(.45,.95,k.r));cc=mix(cc,cc*vec3(1.05,.80,.74),S*(1.-N));cc=mix(cc,cc*vec3(.27,.32,.50),N);cc=mix(cc,mix(haze,vec3(1.),.25*(1.-N)),(1.-exp(-Dc/52000.))*.85);c=mix(c,cc,al*.97);}
+  vec3 cc=mix(vec3(.67,.80,.83),vec3(.995,.98,.93),smoothstep(.38,.84,k.r));cc=mix(cc,cc*vec3(1.05,.80,.74),S*(1.-N));cc=mix(cc,cc*vec3(.27,.32,.50),N);cc=mix(cc,mix(haze,vec3(1.),.25*(1.-N)),(1.-exp(-Dc/52000.))*.85);c=mix(c,cc,al*.97);}
  gl_FragColor=vec4(c*a,a);}`;
   function init(get){try{g=cv.getContext("webgl",{premultipliedAlpha:true,alpha:true,antialias:false,preserveDrawingBuffer:true});if(!g){fail=true;return}
     const sh=(ty,s)=>{const o=g.createShader(ty);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw g.getShaderInfoLog(o);return o};
@@ -1309,8 +1309,8 @@ void main(){vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/q-org;vec2 r=vec2(p
 const CKN=N=>N>.5?"n":"d",NCL=8;
 const hzF=(x,c,a)=>{x.globalAlpha=a};
 // big cumulus along the horizon
-function artBack(x,W,H,f,h,camX,tn,ck,base,top,taxi){const hi=h>top,n=taxi?13:10,o=[1,0,5,7,3,6,4,1,5,2,0,6,3];for(let i=0;i<n;i++){const D=(hi?26000:7000)+(n-1-i)/(n-1)*(hi?42000:17000),P2=D*(W/f)*2,a=(((i*5%n+.6*wvHash(i,43))/n*P2-camX+tn*(3+i))%P2+P2)%P2-P2/2,im=art("nube"+o[i],ck);if(!im)continue;
-    const zc=(hi?top-500:base-450)+wvHash(i,45)*(taxi?2600:500),sz=((hi?15000:4300)+wvHash(i,47)*(hi?19000:4600))*(taxi?.62:1),w2=f*sz/D*Math.min(1,im.width/im.height/1.35),h2=w2*im.height/im.width,px=f*a/D,py=f*(h-zc)/D;if(px+w2/2<-W*.8||px-w2/2>W*.8)continue;
+function artBack(x,W,H,f,h,camX,tn,ck,base,top,taxi){const hi=h>top,n=taxi?11:10,o=[1,0,5,7,3,6,4,1,5,2,0,6,3];for(let i=0;i<n;i++){const D=(hi?26000:7000)+(n-1-i)/(n-1)*(hi?42000:17000),P2=D*(W/f)*2,a=(((i*5%n+.6*wvHash(i,43))/n*P2-camX+tn*(3+i))%P2+P2)%P2-P2/2,im=art("nube"+o[i],ck);if(!im)continue;
+    const zc=(hi?top-500:base-450)+wvHash(i,45)*(taxi?2300:500),sz=((hi?15000:4300)+wvHash(i,47)*(hi?19000:4600))*(taxi?.92:1),w2=f*sz/D*Math.min(1,im.width/im.height/1.35),h2=w2*im.height/im.width,px=f*a/D,py=f*(h-zc)/D;if(px+w2/2<-W*.8||px-w2/2>W*.8)continue;
     x.globalAlpha=.97;x.save();x.translate(px,py);if(i&1)x.scale(-1,1);x.drawImage(im,-w2/2,-h2*.94,w2,h2);x.restore()}x.globalAlpha=1}
 // ---- the city on the horizon: where we take off from, or where we are landing
 const CSN=new Set("MAD GRX GRO OVD SDR ZAZ ZRH OSL KEF SCL".split(" ")),CDZ=new Set("CAI DXB RAK ACE".split(" ")),CPM=new Set("CAI DXB RAK ACE MIA HAV CUN ZNZ MLE BKK DPS SIN HNL LAX SVQ VLC AGP PMI IBZ ALC XRY LPA TFN BCN MAH DEL".split(" "));
@@ -1486,7 +1486,7 @@ function wvWorld(x,W,H,st,o){if(!(o.f>5)||!isFinite(o.f)||!(W>10)||!(H>10))retur
   x.save();x.translate(cx+sh[0],cy+sh[1]+o.hor-bank*R*f);x.rotate(pitch*R);
   const BIG=Math.hypot(W,H)*1.2;
   // sky
-  const ck=N>.5?"n":sk.dusk>.35?"s":"d",_sT=N>.5?sk.top:lerpC(sk.top,"#1450b4",(GL?.62:.4)*(1-sk.dusk)),sH=N>.5?sk.hor:lerpC(sk.hor,ck=="s"?"#ffd9b8":"#e6efe9",.4);let sT=_sT;if(GL&&N<=.5&&(st.env||h>3000))sT=lerpC(sT,"#0d3f9c",.45*(1-sk.dusk)*sstep(2500,9000,h));let g=x.createLinearGradient(0,GL&&!st.taxi?-o.wh*.40:-H*.42,0,6);g.addColorStop(0,sT);g.addColorStop(.6,lerpC(sT,sH,.45));g.addColorStop(1,sH);x.fillStyle=g;x.fillRect(-BIG,-BIG,BIG*2,BIG*2);if(N<.6){x.save();for(let i=0;i<4;i++){const a=(wvHash(i,3)-.5)*W*1.4,b=-H*(.15+wvHash(i,5)*.5),rx=W*(.25+wvHash(i,6)*.3);x.save();x.translate(a,b);x.scale(1,.12);const gg=x.createRadialGradient(0,0,0,0,0,rx);gg.addColorStop(0,"#ffffff1c");gg.addColorStop(1,"#ffffff00");x.fillStyle=gg;x.fillRect(-rx,-rx,rx*2,rx*2);x.restore()}x.restore()}
+  const ck=N>.5?"n":sk.dusk>.35?"s":"d",_sT=N>.5?sk.top:lerpC(sk.top,"#1a59a6",(GL?.62:.4)*(1-sk.dusk)),sH=N>.5?sk.hor:lerpC(sk.hor,ck=="s"?"#ffd9b8":"#e6efe9",.4);let sT=_sT;if(GL&&N<=.5&&(st.env||h>3000))sT=lerpC(sT,"#144a96",.45*(1-sk.dusk)*sstep(2500,9000,h));let g=x.createLinearGradient(0,GL&&!st.taxi?-o.wh*.40:-H*.42,0,6);g.addColorStop(0,sT);g.addColorStop(.6,lerpC(sT,sH,.45));g.addColorStop(1,sH);x.fillStyle=g;x.fillRect(-BIG,-BIG,BIG*2,BIG*2);if(N<.6){x.save();for(let i=0;i<4;i++){const a=(wvHash(i,3)-.5)*W*1.4,b=-H*(.15+wvHash(i,5)*.5),rx=W*(.25+wvHash(i,6)*.3);x.save();x.translate(a,b);x.scale(1,.12);const gg=x.createRadialGradient(0,0,0,0,0,rx);gg.addColorStop(0,"#ffffff1c");gg.addColorStop(1,"#ffffff00");x.fillStyle=gg;x.fillRect(-rx,-rx,rx*2,rx*2);x.restore()}x.restore()}
   if(N>.05){for(let i=0;i<140;i++){const a=wvHash(i,7),b=wvHash(i,9);x.globalAlpha=N*(.45+.55*Math.sin(tn*1.5+i));x.fillStyle="#fff";x.fillRect((a-.5)*W*1.6,-b*H*1.1-10,1.4,1.4)}x.globalAlpha=1}
   {const sx=W*.22,sy=-H*(N>.5?.42:.18+.25*(1-sk.dusk)),rr=N>.5?10:16,gg=x.createRadialGradient(sx,sy,0,sx,sy,W*.5);gg.addColorStop(0,N>.5?"#f1eedf44":"#fff6d8dd");gg.addColorStop(.12,N>.5?"#f1eedf18":"#fff1c066");gg.addColorStop(1,"#fff1c000");x.fillStyle=gg;x.fillRect(-BIG,-BIG,BIG*2,BIG*2);x.fillStyle=N>.5?"#f1eedf":"#fffdf2";x.beginPath();x.arc(sx,sy,rr,0,7);x.fill()}
   const haze=GL?sH:sk.hor,hazeK=D=>1-Math.exp(-D/(st.env?78000:h>4000?9000:14000+h*2)),camX=WV.camX,span=D=>(W*.75)/f*D;
