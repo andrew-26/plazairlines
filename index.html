@@ -374,6 +374,8 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--sky
 .bde{margin:12px 0;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.5}.bde b{display:block;margin-bottom:4px}.bde.bok{background:#e8f6ee;color:#14532d}.bde.bno{background:#fbeceb;color:#7f1d1d}
 .bds{display:inline-flex;flex-direction:column;align-items:center;margin:16px 0 6px;padding:10px 22px;border:4px double #1e8e4e;color:#1e8e4e;border-radius:10px;transform:rotate(-4deg);font-family:"Courier New",monospace;animation:pop .5s cubic-bezier(.2,.9,.3,1.4) both}.bds b{font-size:22px;letter-spacing:.06em}.bds span{font-size:15px;font-weight:700}.bds.warn{border-color:#b7791f;color:#b7791f}
 @media(max-width:520px){.bdf{grid-template-columns:1fr}}
+.bdm{margin:6px 0 4px;padding:12px 14px;border-radius:10px;background:#fff8e6;border:1px solid #f0d9a0;font-size:14px;line-height:1.45;text-align:left}.bdm>b{display:block;margin-bottom:6px;color:#8a5a00}.bdm div{padding:6px 0;border-top:1px solid #f0e2bd}.bdm div:first-of-type{border-top:0}.bdm span{display:block;color:#13202f}.bdm i{display:block;font-style:normal;font-weight:700;color:#1e8e4e}
+@media(max-width:600px){.gzoom{top:58px;right:8px}.gzoom button{width:36px;height:36px}}
 </style>
 </head>
 <body><canvas id="bgc" aria-hidden="true"></canvas>
@@ -1441,11 +1443,12 @@ function pickQs(tc,n){const all=QB.q||[];let P=tc&&tc!="*"?all.filter(q=>q[0]==t
   if(P.length<n){if(tc&&tc!="*"){const pre=tc[0];const near=all.filter(q=>q[0][0]==pre);note=P.length?"":(near.length?"Aún no hay preguntas de ese tema: te pregunto del resto del bloque.":"")
       P=P.concat(near.filter(q=>q[0]!=tc))}else P=all}
   const a=P.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
-  // the topic's own questions first, then the rest of the block
-  a.sort((x,y)=>(y[0]==tc)-(x[0]==tc));return{qs:a.slice(0,n),note}}
+  // the topic's own questions first, then the rest of the block; within each, ones not asked before come first
+  const seen=new Set(ls.get("ve.qs",[])),id=q=>q[0]+":"+q[1].slice(0,60);
+  a.sort((x,y)=>((y[0]==tc)-(x[0]==tc))*2+((seen.has(id(x))?1:0)-(seen.has(id(y))?1:0)));return{qs:a.slice(0,n),note}}
 function stampSnd(){if(!AC)return;try{const t=AC.currentTime;burst(t,.05,900,.5);burst(t+.02,.08,240,.6)}catch(e){}}
 function borderCheck(F,d,done){const kind=borderKind(d);if(!kind){done();return}
-  const host=$("ann"),N=5;let i=0,ok=0,set=null;stopVoice();
+  const host=$("ann"),N=5;let i=0,ok=0,set=null;const miss=[];stopVoice();
   const T=kind=="us"?{cls:"bd us",k:"Control de fronteras · Llegadas internacionales",h:"Formulario de entrada a Estados Unidos",
       intro:`El agente de inmigración no te hace las preguntas de siempre: te hará ${N} preguntas sobre lo que has estudiado en el vuelo.`,
       ok:"ADMITIDO",okTx:"Bienvenido a Estados Unidos. El agente sella tu pasaporte.",bad:"ADMITIDO CON AVISO",badTx:"El agente te deja pasar, pero te recomienda repasar el tema antes del próximo viaje.",btn:"Entregar el formulario"}
@@ -1463,13 +1466,13 @@ function borderCheck(F,d,done){const kind=borderKind(d);if(!kind){done();return}
       draw(head()+form()+`<p class="es" style="font-size:15px">${T.intro}</p><p class="note" style="color:#3a4656">Preguntas sobre: <b>${esc(tn)}</b></p>${set.note?`<p class="note" style="color:#8a5a00">${esc(set.note)}</p>`:""}<div class="belt"><button class="btn pri" id="bdGo" style="flex:1">${T.btn}</button></div>`);$("bdGo").onclick=()=>{audio();ask()}})};
   const ask=()=>{const q=set.qs[i];const ord=q[2].map((_,j)=>j);for(let a=ord.length-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[ord[a],ord[b]]=[ord[b],ord[a]]}
     draw(head()+`<div class="bdq"><div class="bdn">Pregunta ${i+1} de ${set.qs.length}</div><p class="bdt">${esc(q[1])}</p><div class="bdo">${ord.map((j,n)=>`<button type="button" data-j="${j}"><i>${"ABCD"[n]}</i><span>${esc(q[2][j])}</span></button>`).join("")}</div><div id="bdx"></div></div>`);
-    host.querySelector(".bdo").onclick=e=>{const b=e.target.closest("button[data-j]");if(!b||b.parentNode.dataset.done)return;b.parentNode.dataset.done=1;const j=+b.dataset.j,good=j==q[3];if(good)ok++;
+    host.querySelector(".bdo").onclick=e=>{const b=e.target.closest("button[data-j]");if(!b||b.parentNode.dataset.done)return;b.parentNode.dataset.done=1;const j=+b.dataset.j,good=j==q[3];if(good)ok++;else miss.push(q);
       for(const x of b.parentNode.children){const jj=+x.dataset.j;x.disabled=true;if(jj==q[3])x.classList.add("bok");else if(x===b)x.classList.add("bno")}
       good?chime(1):tick1();
       $("bdx").innerHTML=`<div class="bde ${good?"bok":"bno"}"><b>${good?"Correcto":"No es esa"}</b>${q[4]?`<span>${esc(q[4])}</span>`:""}</div><div class="belt"><button class="btn pri" id="bdNx" style="flex:1">${i+1<set.qs.length?"Siguiente pregunta":"Ver el resultado"}</button></div>`;
       $("bdNx").onclick=()=>{i++;i<set.qs.length?ask():result()};$("bdNx").focus()}};
-  const result=()=>{const n=set.qs.length,pass=ok>=Math.ceil(n*.6);stampSnd();
-    draw(head()+`<div class="bdr"><div class="bds ${pass?"":"warn"}"><b>${pass?T.ok:T.bad}</b><span>${ok} / ${n}</span></div><p class="es" style="font-size:16px">${pass?T.okTx:T.badTx}</p><p class="note" style="color:#6a7484">Has acertado ${ok} de ${n} preguntas sobre ${esc(F.subj||"el temario")}.</p></div><div class="belt"><button class="btn pri" id="bdOk" style="flex:1">Salir del aeropuerto</button></div>`);
+  const result=()=>{const n=set.qs.length,pass=ok>=Math.ceil(n*.6);stampSnd();try{const sv=ls.get("ve.qs",[]);for(const q of set.qs)sv.push(q[0]+":"+q[1].slice(0,60));ls.set("ve.qs",[...new Set(sv)].slice(-900))}catch(e){}
+    draw(head()+`<div class="bdr"><div class="bds ${pass?"":"warn"}"><b>${pass?T.ok:T.bad}</b><span>${ok} / ${n}</span></div><p class="es" style="font-size:16px">${pass?T.okTx:T.badTx}</p><p class="note" style="color:#6a7484">Has acertado ${ok} de ${n} preguntas sobre ${esc(F.subj||"el temario")}.</p>${miss.length?`<div class="bdm"><b>Para repasar</b>${miss.map(q=>`<div><span>${esc(q[1])}</span><i>${esc(q[2][q[3]])}</i></div>`).join("")}</div>`:""}</div><div class="belt"><button class="btn pri" id="bdOk" style="flex:1">Salir del aeropuerto</button></div>`);
     $("bdOk").onclick=()=>finish(true,ok,n)};
   const finish=(x,a,n)=>{F.imm={k:kind,ok:a||0,n:n||0};done()};
   start()}
