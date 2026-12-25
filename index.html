@@ -1230,7 +1230,7 @@ function ptClouds(k){if(PT.cl[k])return PT.cl[k];const P=PTPAL[k],m=(kind,cnt)=>
 function ptTree(x,a,b,s,dark,lit){x.fillStyle=dark;x.beginPath();x.arc(a,b,s,0,7);x.fill();if(s>1.6){x.fillStyle=lit;x.beginPath();x.arc(a-s*.25,b-s*.3,s*.6,0,7);x.fill()}}
 // ---------- painted world: textures, sprites and the ground plane drawn with WebGL ----------
 // Every picture lives in arte/*.webp and was made for this page; while they load (or without WebGL) the older vector scenery is used.
-const ARTV="2",ART={im:{},n:0,want:0,tc:{},list:{tx:["prado","campos","altura","mar","nubes_t","losas","asfalto"],sp:["montes","nube0","nube1","nube2","nube3","nube4","nube5","nube6","nube7","arbol0","arbol1","arbol2","mata0","casa0","palma","terminal","torre","avion","avion1","avion2","avion_v","ala","veh0","veh1","veh2","veh3","veh4"]}};
+const ARTV="3",ART={im:{},n:0,want:0,tc:{},list:{tx:["prado","campos","altura","mar","nubes_t","losas","asfalto"],sp:["montes","nube0","nube1","nube2","nube3","nube4","nube5","nube6","nube7","arbol0","arbol1","arbol2","mata0","casa0","palma","terminal","torre","avion","avion1","avion2","avion_v","ala","veh0","veh1","veh2","veh3","veh4"]}};
 // pictures that only some flights need (city skylines, hills): asked for the first time they are used
 function artLazy(n){if(ART.im[n]||ART.want<1)return ART.im[n]||null;ART.lz=ART.lz||{};if(!ART.lz[n]){ART.lz[n]=1;const im=new Image();im.decoding="async";im.onload=()=>{ART.im[n]=im};im.src="arte/"+n+".webp?v="+ARTV}return null}
 function artLoad(){if(ART.want)return;ART.want=1;const get=(n,cb)=>{const im=new Image();im.decoding="async";im.onload=()=>{ART.im[n]=im;ART.n++;cb&&cb(im)};im.onerror=()=>{ART.n++};im.src="arte/"+n+".webp?v="+ARTV};
