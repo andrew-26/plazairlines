@@ -1341,10 +1341,10 @@ function trazo(P,k){const n=P.length,g=i=>P[Math.max(0,Math.min(n-1,i))],Q=[];
  const L=[],R=[];Q.forEach((q,i)=>{const a=Q[Math.max(0,i-1)],b=Q[Math.min(m-1,i+1)],h=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=(b[1]-a[1])/h*W[i],y=(b[0]-a[0])/h*W[i];L.push([q[0]-x,q[1]+y]);R.unshift([q[0]+x,q[1]-y])});
  const J=q=>q.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join("L");return["M"+J(L.concat(R))+"Z","M"+J(Q)]}
 const FIRMAS=[
- // oval, tall crossing strokes, wave, return under
- [[[40,50],[22,62],[6,56],[8,34],[34,10],[66,2],[72,16],[56,46],[42,74],[46,78],[62,52],[84,16],[96,-2],[97,6],[86,32],[79,56],[84,57],[95,42],[101,40],[101,54],[107,53],[117,42],[123,43],[125,53],[142,49],[170,34],[194,16],[199,20],[180,44],[130,66],[66,80],[18,90],[8,97],[40,95],[120,79],[206,54]]],
  // lasso over looped scribble
  [[[30,70],[46,40],[66,8],[74,-2],[74,8],[62,40],[56,64],[62,64],[78,36],[94,10],[99,6],[97,18],[86,48],[87,60],[98,48],[106,42],[107,54],[114,54],[124,45],[131,46],[134,54],[156,44],[190,18],[188,6],[150,0],[90,8],[30,28],[4,54],[12,76],[56,82],[128,70],[208,46]],[[62,96],[112,86],[176,70]]],
+ // oval, tall crossing strokes, wave, return under
+ [[[40,50],[22,62],[6,56],[8,34],[34,10],[66,2],[72,16],[56,46],[42,74],[46,78],[62,52],[84,16],[96,-2],[97,6],[86,32],[79,56],[84,57],[95,42],[101,40],[101,54],[107,53],[117,42],[123,43],[125,53],[142,49],[170,34],[194,16],[199,20],[180,44],[130,66],[66,80],[18,90],[8,97],[40,95],[120,79],[206,54]]],
  // lying eight, spikes, double return
  [[[14,46],[28,16],[54,4],[72,18],[62,48],[38,68],[20,62],[34,40],[74,18],[112,-2],[120,0],[108,28],[92,58],[95,63],[108,46],[116,42],[116,56],[123,55],[133,45],[139,46],[141,55],[160,45],[188,34],[200,38],[182,56],[120,72],[50,82],[22,92],[36,96],[110,84],[206,62]]],
  // loops rolling to the right, long whip
@@ -1352,7 +1352,7 @@ const FIRMAS=[
  // spiral opening into whip
  [[[60,38],[52,46],[40,42],[46,26],[66,18],[80,30],[70,54],[42,68],[14,60],[10,34],[40,8],[88,-2],[118,4],[116,26],[98,60],[92,76],[97,76],[112,50],[122,42],[122,56],[129,55],[140,45],[145,47],[147,55],[164,46],[190,24],[199,24],[188,46],[136,72],[60,88],[36,97],[70,95],[140,80],[208,58]]]
 ];
-let FIR=ls.get("ve.fir",0);
+let FIR=ls.get("ve.firma",0);
 function sigArt(){const q=(FIRMAS[FIR]||FIRMAS[0]).map(p=>trazo(p,1.450));return`<svg class="fir" viewBox="-2 -10 214 112" aria-hidden="true"><defs><mask id="firm" maskUnits="userSpaceOnUse" x="-10" y="-20" width="230" height="130">${q.map((p,i)=>`<path class="fm fm${i}" pathLength="1" d="${p[1]}"/>`).join("")}</mask></defs><g mask="url(#firm)">${q.map(p=>`<path d="${p[0]}"/>`).join("")}</g></svg>`}
 // security laminate over the photo. Like a real one it hides two drawings in the same spot: each shows only while the light comes from its side
 const LAM=(()=>{const w=140,h=180,U=b=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">${b}</svg>`)}")`,A=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
@@ -1410,7 +1410,7 @@ function renderPassport(){const tm=LOG.reduce((a,l)=>a+l.min,0),kmT=LOG.reduce((
   const eng=()=>document.querySelectorAll("#passport .eng").forEach(c=>{if(c.clientWidth)engrave(c,c.dataset.city,PPAL[+c.dataset.p],+c.dataset.s)});if(PPO){eng();LUZ.go()}
   document.querySelectorAll("#passport .stp").forEach(b=>b.onclick=()=>{const l=LOG.find(q=>q.at==b.dataset.at);if(!l)return;const d=D(l.d);document.querySelectorAll("#passport .stp").forEach(q=>q.classList.toggle("sel",q==b));$("vinf").textContent=`${O(l.o||"MAD")[1]} → ${d[1]} · ${new Date(l.at).toLocaleDateString("es-ES",{day:"numeric",month:"long"})} · ${hm(l.min)} · ${l.km.toLocaleString("es-ES")} km${l.subj?" · "+l.subj:""}`});
   $("ppPho").onclick=()=>{PHO=(PHO+1)%3;ls.set("ve.pho",PHO);const h=photoArt();$("ppPho").querySelector(".ph").outerHTML=h};
-  $("ppFir").onclick=()=>{FIR=(FIR+1)%FIRMAS.length;ls.set("ve.fir",FIR);const b=$("ppFir");b.innerHTML=sigArt();b.classList.remove("wr");void b.offsetWidth;b.classList.add("wr")};
+  $("ppFir").onclick=()=>{FIR=(FIR+1)%FIRMAS.length;ls.set("ve.firma",FIR);const b=$("ppFir");b.innerHTML=sigArt();b.classList.remove("wr");void b.offsetWidth;b.classList.add("wr")};
   if(isN){stampNew=0;const b=document.querySelector("#passport .stp.new");if(b&&!RM){const t=document.createElement("i");t.className="tool";t.style.left=`calc(${b.style.left} + ${parseFloat(b.style.width)/2}%)`;t.style.top=b.style.top;t.innerHTML=TOOL;b.parentNode.append(t);setTimeout(()=>t.remove(),3200)}
     setTimeout(()=>{try{audio();thump(AC.currentTime,120,.5,.12);burst(AC.currentTime,.08,800,.2);burst(AC.currentTime+.34,.05,1500,.06)}catch(e){}},RM?300:1750)}
   document.querySelectorAll(".ppc .sw").forEach(b=>b.onclick=()=>{PPC=b.dataset.c;ls.set("ve.ppc",PPC);renderPassport()});
