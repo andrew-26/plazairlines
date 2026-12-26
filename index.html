@@ -502,6 +502,8 @@ body.fly #hdrInfo{color:#5b6675}body.fly.nite #hdrInfo{color:#a3b1c4}
 .pd-fi{display:block;width:108%;margin:0 0 0 -4%;padding:0;border:0;background:none;cursor:pointer;line-height:0;min-height:44px;-webkit-tap-highlight-color:transparent}.pd-fi:focus-visible{outline:2px solid #2c4c93;border-radius:6px}
 .fir{display:block;width:100%;height:auto;overflow:visible;fill:#18246b}.fir .fm{fill:none;stroke:#fff;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
 .opening .fm,.pd-fi.wr .fm{stroke-dasharray:1 1.100;animation:fm 1.700s cubic-bezier(.45,.1,.5,1) both}.opening .fm{animation-delay:.6s}.pd-fi.wr .fm1{animation-delay:1.500s;animation-duration:.4s}.opening .fm1{animation-delay:2.100s;animation-duration:.4s}@keyframes fm{from{stroke-dashoffset:1.050}to{stroke-dashoffset:0}}
+/* voices: test button and status */
+.vtr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.vtr span{font:500 14px/1.4 Inter,sans-serif;opacity:.85;flex:1 1 200px}.vst{margin:8px 0 0;font:600 14px/1.4 Inter,sans-serif;color:#ffd27a}.vst[hidden],.vtr [hidden]{display:none}
 </style>
 </head>
 <body><canvas id="bgc" aria-hidden="true"></canvas>
@@ -565,6 +567,7 @@ body.fly #hdrInfo{color:#5b6675}body.fly.nite #hdrInfo{color:#a3b1c4}
           <label class="fld"><span>Pasajero</span><input id="pax" maxlength="22" value="ANDRÉS"></label>
         </div>
       </section>
+      <section class="vtr"><button class="chip" id="vtest" type="button">Probar las voces</button><span id="vtMsg" role="status" hidden></span></section>
       <section><button class="btn pri big" type="submit">Imprimir mi tarjeta de embarque</button></section>
     </form>
   </div>
@@ -605,6 +608,7 @@ body.fly #hdrInfo{color:#5b6675}body.fly.nite #hdrInfo{color:#a3b1c4}
     </div>
     <div class="apron" id="apron" data-t="d"><canvas id="apr" aria-hidden="true"></canvas><span>Ventanal de la terminal · pista en servicio</span></div>
     <p class="note tpa"><i class="live2"></i><span id="tPa">Megafonía del aeropuerto</span></p>
+    <p class="vst" role="status" hidden></p>
   </div>
 </div>
 <div class="view" id="vPass">
@@ -646,6 +650,7 @@ body.fly #hdrInfo{color:#5b6675}body.fly.nite #hdrInfo{color:#a3b1c4}
         <button class="chip" id="voice" aria-pressed="true">Voz de cabina</button>
         <button class="chip" id="fs" aria-pressed="false">Pantalla completa</button>
       </div>
+      <p class="vst" role="status" hidden></p>
     </div>
     <div class="seat">
       <div class="ife">
@@ -930,18 +935,30 @@ const VAR=()=>{const o=S.fl?S.fl.o:S.pend?S.pend.o:S.ori;return VMAP[o]||"es"};
 const VX={b:{},ld:{},pa:{},gen:0,live:[]};
 function stopVoice(){VX.gen++;VX.q=Promise.resolve();VX.n=0;for(const s of VX.live){try{s.stop()}catch(e){}}VX.live=[];try{speechSynthesis.cancel()}catch(e){}try{if(JET&&JET.bus)ramp(JET.bus.gain,1,.4);if(TA)ramp(TA.g.gain,1,.6)}catch(e){}}
 addEventListener("pagehide",stopVoice);
-const XVER=2,VVER={ko:2,ca:10,va:10,ba:10,eu:10,gl:10};
-function vload1(v){if(VX.ld[v])return VX.ld[v];VX.ld[v]=Promise.all([fetch("voz_"+v+".json?v="+(VVER[v]||9)).then(r=>{if(!r.ok)throw 0;return r.json()}),fetch("voz_"+v+".mp3?v="+(VVER[v]||9)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})]).then(([i,b])=>{VX.b[v]={idx:i,bytes:b,dec:{}};
-  // extra clips added after the main sprite (new destinations, steward); optional
-  Promise.all([fetch("voz_"+v+"_x.json?v="+XVER).then(r=>r.ok?r.json():null),fetch("voz_"+v+"_x.mp3?v="+XVER).then(r=>r.ok?r.arrayBuffer():null)]).then(([xi,xb])=>{if(xi&&xb)VX.b[v].x={idx:xi,bytes:xb}}).catch(()=>{});return true}).catch(()=>{VX.ld[v]=null;return false});return VX.ld[v]}
-// decode only the slice of the sprite that holds one clip, then find where the voice really starts
-function clipBuf(v,n){const B=VX.b[v];let c=B&&B.idx[n],src=B;if(!c&&B&&B.x){c=B.x.idx[n];src=B.x}if(!c)return Promise.resolve(null);if(B.dec[n])return B.dec[n];
+// voice packs: voces/{lang}_{pack}.json, clip -> [seconds, text, lead-in, mp3 in base64]. Only the packs a flight needs are downloaded (made by voces.py)
+const VZV=1,VCOD="ACE AGP AKL ALC AMS ATH BCN BER BIO BKK BOG CAI CDG CPH CPT CUN DEL DPS DUB DXB EZE FCO FNJ GRO GRU GRX HAV HEL HND HNL IBZ ICN IST JFK KEF LAX LHR LIM LIS LPA MAD MAH MEX MIA MLE NBO OSL OVD PEK PMI PRG RAK SCL SCQ SDR SIN SVQ SYD TFN VGO VIE VLC XRY YUL ZAZ ZNZ ZRH".split(" ");
+function vpk(v,n){if(v=="ko")return"0";let m=/^(cn|gt|wel|des|arr)_([A-Z]{3})$/.exec(n);if(m)return"d"+String(Math.floor(VCOD.indexOf(m[2])/3)).padStart(2,"0");m=/^tm_(\d+)_/.exec(n);if(m)return"t"+Math.floor(m[1]/6);return/^(ap|apt)_/.test(n)?"a":/^(tp|s|r)_/.test(n)?"w":"0"}
+async function vget(u){for(let i=0;i<3;i++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);try{const r=await fetch(u+(i?"&r="+i:""),{signal:ac.signal});if(r.ok)return await r.json()}catch(e){}finally{clearTimeout(tm)}await new Promise(r=>setTimeout(r,500+i*900))}return null}
+function vpack(v,p){const k=v+"_"+p;return VX.ld[k]||(VX.ld[k]=vget("voces/"+k+".json?v="+VZV).then(d=>{if(!d){delete VX.ld[k];return false}VX.b[v]=VX.b[v]||{idx:{},dec:{}};Object.assign(VX.b[v].idx,d);return true}))}
+const vkey=k=>{const l=k[0];return[l=="E"?"en":l=="K"?"ko":l=="S"?"es":VAR(),k.slice(2)]};
+// download everything a list of phrases needs; true when all of it is there
+function vneed(keys){return Promise.all(keys.filter(k=>k[0]!="|").map(k=>{const[v,n]=vkey(k);return vpack(v,vpk(v,n))})).then(r=>r.every(Boolean))}
+// ahead of time: the airport and cabin phrases of the chosen flight
+function vpre(){const F=S.fl||S.pend;if(!F)return;const d=F.d;vneed(["L:apt_5","E:apt_5","L:cn_"+d,"E:cn_"+d]).then(()=>vneed(["L:cru","E:cru",...(d=="FNJ"?["K:bye"]:[])]))}
+// decode one clip, find where the voice really starts and level its loudness
+function clipBuf(v,n){return vpack(v,vpk(v,n)).then(()=>{const B=VX.b[v],c=B&&B.idx[n];if(!c||!AC)return null;if(B.dec[n])return B.dec[n];
   return B.dec[n]=new Promise(ok=>{let done=false;const fin=x=>{if(!done){done=true;ok(x)}};
-    const got=buf=>{if(!buf)return fin(null);const d=buf.getChannelData(0),sr=buf.sampleRate;let from=Math.max(0,Math.floor((c[5]-.22)*sr)),to=Math.min(d.length,Math.floor((c[5]+.25)*sr)),on=-1;
-      for(let i=from;i<to;i++){if(Math.abs(d[i])>.012){on=i;break}}const st=on<0?c[5]:Math.max(0,on/sr-.03);fin({buf,st,dur:Math.min(c[1]+.05,buf.duration-st)})};
-    try{const q=AC.decodeAudioData(src.bytes.slice(c[3],c[4]),got,()=>fin(null));if(q&&q.catch)q.catch(()=>fin(null))}catch(e){fin(null)}
-    setTimeout(()=>fin(null),8000)}).then(r=>{if(!r)delete B.dec[n];return r})}
-function vload(){if(!AC)return Promise.resolve(false);return Promise.all([vload1(VAR()),vload1("en")]).then(r=>r[0]&&r[1])}
+    const got=buf=>{if(!buf)return fin(null);const d=buf.getChannelData(0),sr=buf.sampleRate;let from=Math.max(0,Math.floor((c[2]-.22)*sr)),to=Math.min(d.length,Math.floor((c[2]+.25)*sr)),on=-1;
+      for(let i=from;i<to;i++){if(Math.abs(d[i])>.012){on=i;break}}const st=on<0?c[2]:Math.max(0,on/sr-.03),dur=Math.min(c[0]+.05,buf.duration-st);
+      let q=0,m=0,pk=0;for(let i=Math.floor(st*sr),e=Math.min(d.length,Math.floor((st+dur)*sr));i<e;i++){const a=Math.abs(d[i]);if(a>pk)pk=a;if(a>.02){q+=a*a;m++}}const rms=m?Math.sqrt(q/m):0;fin({buf,st,dur,g:rms?Math.max(.6,Math.min(3,.17/rms,1.100/pk)):1})};
+    try{const s=atob(c[3]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const q=AC.decodeAudioData(u.buffer,got,()=>fin(null));if(q&&q.catch)q.catch(()=>fin(null))}catch(e){fin(null)}
+    setTimeout(()=>fin(null),8000)}).then(r=>{if(!r)delete B.dec[n];return r})})}
+// what is happening with the voices, in words, wherever the page has room for it
+function vmsg(t){for(const e of document.querySelectorAll(".vst")){e.textContent=t||"";e.hidden=!t}}
+// a slow download never holds up the flight
+const soon=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms,null))]);
+// the browser keeps the sound off until the page is touched
+function running(ms){return new Promise(ok=>{const t0=Date.now();const f=()=>{if(AC&&AC.state=="running")return ok(true);if(Date.now()-t0>ms)return ok(false);try{AC&&AC.resume()}catch(e){}setTimeout(f,150)};f()})}
 function mkIR(sec,dec){const len=Math.round(AC.sampleRate*sec),ir=AC.createBuffer(2,len,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<len;i++){lp=lp*.6+(Math.random()*2-1)*.4;d[i]=lp*Math.pow(1-i/len,dec)*(i<AC.sampleRate*.012?0:1)}}return ir}
 function paChain(kind){if(VX.pa[kind])return VX.pa[kind];const apt=kind=="apt";const inp=AC.createGain();inp.gain.value=apt?1:1.05;const hp=AC.createBiquadFilter();hp.type="highpass";hp.frequency.value=apt?180:240;const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=apt?7000:6000;
   const pk=AC.createBiquadFilter();pk.type="peaking";pk.frequency.value=apt?2400:1900;pk.gain.value=apt?2:3;pk.Q.value=1;const ws=AC.createWaveShaper(),cv=new Float32Array(1024),dr=apt?1.05:1.25;for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(x*dr)/Math.tanh(dr)}ws.curve=cv;
@@ -962,14 +979,24 @@ function announce2(keys,txt,opt){opt=opt||{};
   // flights to Pyongyang: the cabin speaks the local language and Korean only, no English
   if(!opt.apt&&S.fl&&S.fl.d=="FNJ"&&keys.some(k=>k[0]=="E")){const o=[];for(const k of keys.filter(k=>k[0]!="E")){if(k[0]=="|"&&(!o.length||o[o.length-1][0]=="|")){if(k=="||"&&o.length)o[o.length-1]="||";continue}o.push(k)}while(o.length&&o[o.length-1][0]=="|")o.pop();keys=o;txt=[txt[0],""]}if(opt.ifIdle&&VX.n>0)return Promise.resolve();const G=VX.gen;VX.n++;
   const p=VX.q.then(()=>G==VX.gen?annRun(keys,txt,opt):null).catch(()=>{}).then(()=>{if(G==VX.gen)VX.n=Math.max(0,VX.n-1)});VX.q=p;return p}
-async function annRun(keys,txt,opt){audio();if(!AC)return;const GEN=VX.gen;const apt=opt.apt;if(opt.chime!==false){apt?aptChime():chime(opt.chime||2)}if(!voiceOn())return;const ok=await vload();await new Promise(r=>setTimeout(r,opt.chime===false?200:apt?2300:1500));if(GEN!=VX.gen)return;
-  if(!ok){say(txt[0],txt[1]);return}
-  const pa=paChain(apt?"apt":"cab"),V=VAR();let t=AC.currentTime+.25;const hiss=apt?null:micClick(t-.1);if(hiss)VX.live.push(hiss.h);if(hiss){hiss.hg.gain.setValueAtTime(0,t-.1);hiss.hg.gain.linearRampToValueAtTime(.012,t)}
-  if(JET&&JET.bus&&!apt){ramp(JET.bus.gain,.45,.4)}if(TA&&apt)ramp(TA.g.gain,.55,.6);
-  if(keys.some(k=>k[0]=="K"))await vload1("ko");if(keys.some(k=>k[0]=="S"))await vload1("es");const CL={};await Promise.all(keys.filter(k=>k[0]!="|").map(k=>{const [l,n]=k.split(":");return clipBuf(l=="E"?"en":l=="K"?"ko":l=="S"?"es":V,n).then(x=>{CL[k]=x})}));if(GEN!=VX.gen){if(hiss)try{hiss.h.stop()}catch(e){}return}if(t<AC.currentTime+.05)t=AC.currentTime+.1;
-  for(const k of keys){if(k=="|"){t+=.5+Math.random()*.15;continue}if(k=="||"){t+=1.1+Math.random()*.3;continue}const x=CL[k];if(!x)continue;const s=AC.createBufferSource();s.__k=k;s.buffer=x.buf;s.playbackRate.value=opt.rate||1;s.connect(pa);VX.live.push(s);s.onended=()=>{VX.live=VX.live.filter(z=>z!==s)};s.start(t,x.st,x.dur);t+=(x.dur+.12+Math.random()*.08)/(opt.rate||1)}
+async function annRun(keys,txt,opt){audio();if(!AC)return;const GEN=VX.gen,apt=opt.apt;
+  if(!await running(1500)){vmsg("Toca la pantalla para activar el sonido");if(!await running(20000)){return}if(GEN!=VX.gen)return}vmsg("");
+  const need=voiceOn()?vneed(keys):null;if(opt.chime!==false){apt?aptChime():chime(opt.chime||2)}
+  if(!voiceOn()){vmsg("Las voces están desactivadas: pulsa «Voz de cabina» para oírlas");return}
+  const slow=setTimeout(()=>{if(GEN==VX.gen)vmsg("Cargando las voces…")},2600);await new Promise(r=>setTimeout(r,opt.chime===false?200:apt?2300:1500));await soon(need,20000);clearTimeout(slow);if(GEN!=VX.gen)return;
+  const CL={};await Promise.all(keys.filter(k=>k[0]!="|").map(k=>soon(clipBuf(...vkey(k)),9000).then(x=>{CL[k]=x})));if(GEN!=VX.gen)return;
+  if(!Object.values(CL).some(Boolean)){vmsg("No se han podido cargar las voces. Comprueba la conexión");say(txt[0],txt[1]);return}vmsg("");
+  const pa=paChain(apt?"apt":"cab");let t=AC.currentTime+.25;const hiss=apt?null:micClick(t-.1);if(hiss){VX.live.push(hiss.h);hiss.hg.gain.setValueAtTime(0,t-.1);hiss.hg.gain.linearRampToValueAtTime(.012,t)}
+  if(JET&&JET.bus&&!apt){ramp(JET.bus.gain,.4,.4)}if(TA&&apt)ramp(TA.g.gain,.5,.6);
+  for(const k of keys){if(k=="|"){t+=.5+Math.random()*.15;continue}if(k=="||"){t+=1.1+Math.random()*.3;continue}const x=CL[k];if(!x)continue;const s=AC.createBufferSource(),lv=AC.createGain();s.__k=k;s.buffer=x.buf;s.playbackRate.value=opt.rate||1;lv.gain.value=x.g;s.connect(lv).connect(pa);VX.live.push(s);s.onended=()=>{VX.live=VX.live.filter(z=>z!==s);try{lv.disconnect()}catch(e){}};s.start(t,x.st,x.dur);t+=(x.dur+.12+Math.random()*.08)/(opt.rate||1)}
   if(hiss){hiss.hg.gain.setValueAtTime(.012,t);hiss.hg.gain.linearRampToValueAtTime(0,t+.05);hiss.h.stop(t+.1)}setTimeout(()=>{if(GEN!=VX.gen)return;try{if(!apt)micClick(AC.currentTime);if(JET&&JET.bus)ramp(JET.bus.gain,1,.8);if(TA)ramp(TA.g.gain,1,1.2)}catch(e){}},(t-AC.currentTime)*1000+60);
   const end=Date.now()+(t-AC.currentTime)*1000+250;return new Promise(r=>{const iv=setInterval(()=>{if(GEN!=VX.gen||Date.now()>=end){clearInterval(iv);r()}},100)})}
+// "Probar las voces": one short phrase in each language, with the result in words
+async function vtest(){const m=$("vtMsg");m.hidden=false;audio();if(!AC){m.textContent="Este navegador no permite reproducir sonido";return}stopVoice();const G=VX.gen,L=VAR(),k=["L:ap_"+S.ori,"|","E:apt_5"];
+  if(VOL<.05){VOL=.7;MS.gain.value=VOL;ls.set("ve.vol",VOL);$("vol").value=70}m.textContent="Cargando las voces…";
+  if(!await running(3000)){m.textContent="El navegador tiene el sonido bloqueado para esta página";return}const ok=await vneed(k);if(G!=VX.gen)return;
+  if(!ok){m.textContent="No se han podido descargar las voces. Comprueba la conexión y vuelve a probar";return}const on=$("voice").getAttribute("aria-pressed")=="true";if(!on)$("voice").setAttribute("aria-pressed","true");
+  m.textContent="Sonando: "+VNAME[L]+" e inglés, volumen al "+Math.round(VOL*100)+" %. Si no se oye, revisa el volumen del equipo";announce2(k,["Prueba de voz","Voice test"],{apt:1})}
 // ---------- terminal ambience: crowd murmur, footsteps, trolleys, HVAC ----------
 let TA=null;
 function termAmb(on){if(!AC)return;try{imTerm(on)}catch(e){}if(!on){if(TA){ramp(TA.g.gain,0,1.2);const T=TA;TA=null;setTimeout(()=>{try{T.stop()}catch(e){}},1500)}return}if(TA)return;
@@ -1032,8 +1059,8 @@ async function cartPass(){audio();if(!AC||!cabinOn())return;const GEN=VX.gen,D=2
   // a cup being poured when he stops at your row
   {const x=AC.createBufferSource();x.buffer=nbuf("white");const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=1800;f.Q.value=3;const g=AC.createGain();const t=t0+14.6;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.15);g.gain.linearRampToValueAtTime(.1,t+1.1);g.gain.linearRampToValueAtTime(0,t+1.3);x.connect(f).connect(g).connect(bus);keep(x);x.start(t);x.stop(t+1.4)}
   // the steward's voice: asking other rows on the way, then you, then English as he moves on
-  if(!voiceOn())return;const ok=await vload();if(!ok||GEN!=VX.gen)return;const V=VAR(),rate=(V=="es"||V=="en")?1:1.04;
-  const say=async(v,k,s,vol)=>{const x=await clipBuf(v,k);if(!x||GEN!=VX.gen)return;const src=AC.createBufferSource(),g=AC.createGain();src.buffer=x.buf;src.playbackRate.value=rate;g.gain.value=vol;src.connect(g).connect(bus);keep(src);const t=Math.max(AC.currentTime+.05,t0+s);src.start(t,x.st,x.dur)};
+  if(!voiceOn())return;const V=VAR(),rate=(V=="es"||V=="en")?1:1.04;
+  const say=async(v,k,s,vol)=>{const x=await clipBuf(v,k);if(!x||GEN!=VX.gen)return;const src=AC.createBufferSource(),g=AC.createGain();src.buffer=x.buf;src.playbackRate.value=rate;g.gain.value=vol*Math.min(1.600,x.g);src.connect(g).connect(bus);keep(src);const t=Math.max(AC.currentTime+.05,t0+s);src.start(t,x.st,x.dur)};
   say(V,"stw_3",4.2,1.4);say("en","stw_1",8.6,1.3);say(V,"stw_2",12.8,1.1);say("en","stw_2",19.5,1.4)}
 // ---------- immersive 3D layer (HRTF): cabin life and terminal passers-by, best with headphones ----------
 const IM={cab:null,term:null};
@@ -2331,7 +2358,7 @@ function drawSky(cv,h,dt,phase){const w=cv.clientWidth,hh=cv.clientHeight;if(!w)
   const bl=(performance.now()%1200)<80||((performance.now()-160)%1200)<60;x.fillStyle="#ff3b3b";x.beginPath();x.arc(-w*.93,-hh*.4,2.5,0,7);x.fill();if(bl){g=x.createRadialGradient(-w*.93,-hh*.4,0,-w*.93,-hh*.4,40);g.addColorStop(0,"#ffffffee");g.addColorStop(1,"#ffffff00");x.fillStyle=g;x.fillRect(-w,-hh,w,hh)}
   x.restore()}
 // transcript of what the PA says, in the language actually spoken
-function fillTx(keys){vload().then(ok=>{if(!ok)return;const V=VAR(),L=[],E=[];for(const k of keys){if(k[0]=="|")continue;const [l,n]=k.split(":"),B=VX.b[l=="E"?"en":V],c=B&&(B.idx[n]||(B.x&&B.x.idx[n]));if(l=="K")continue;if(c&&c[2])(l=="E"?E:L).push(c[2])}
+function fillTx(keys){vneed(keys).then(ok=>{if(!ok)return;const L=[],E=[];for(const k of keys){if(k[0]=="|")continue;const l=k[0],[v,n]=vkey(k),B=VX.b[v],c=B&&B.idx[n];if(l=="K")continue;if(c&&c[1])(l=="E"?E:L).push(c[1])}
   const a=document.querySelector("#ann .es"),b=document.querySelector("#ann .en");if(a&&L.length)a.textContent=L.join(" ");if(b&&E.length)b.textContent=E.join(" ")})}
 // ---------- flight ----------
 const el=F=>F.start?(F.hold||Date.now())-F.start-F.off:0;
@@ -2380,6 +2407,7 @@ function wxIcon(w){const sun=w.night?`<circle cx="30" cy="26" r="14" fill="#e9e4
 function arrive(early){cine(false);const F=S.fl;if(!F)return;try{wl&&wl.release()}catch(e){}const d=D(F.d);F.phase="landing";save();
   const now=new Date(),lh=hourIn(now,d[5]);setSky(lh);const sk=skyline(F.no+1);SV.far.setAttribute("d",sk[0]);SV.city.innerHTML=`<g fill="#ffd98a" opacity="${SV.night>.4?1:.25}">${sk[1]}</g>`;SV.bld.innerHTML="";
   if(!early)F.done=studyMin(F);audio();thrust(.3,4);airGain(.08,3);
+  {const h=Math.floor(hourIn(new Date(Date.now()+3e5),d[5]));vneed(["L:s_clear","E:s_clear","L:tm_"+h+"_0","E:tm_"+h+"_0"])}
   announce2(["L:des_"+d[0],"|","L:des2","||","E:des_"+d[0],"|","E:des2",...KOR(d,["K:des_FNJ"])],[`Señoras y señores, iniciamos el descenso hacia ${d[1]}. Por favor, abróchense el cinturón y guarden sus apuntes.`,`Ladies and gentlemen, we have started our descent into ${d[8]}.`]);
   runScene("ld",24000,[[0,`Iniciando el descenso hacia ${d[1]}`],[.12,"Atravesando las nubes"],[.3,"Flaps y tren de aterrizaje fuera"],[.5,"Aproximación final"],[.6,"Toma de contacto"],[.72,`Bienvenido a ${d[1]} · rodando hasta la puerta`]],
     [[.26,()=>hydraulic(3)],[.3,()=>{gearThunk();thrust(.34,2);airGain(.22,2)}],[.38,()=>announce2(["L:crewl","|","E:crewl"],["Tripulación de cabina, a sus puestos para el aterrizaje.","Cabin crew, seats for landing."],{chime:1,ifIdle:1})],[.6,()=>{touchdown();airGain(.05,2);setTimeout(()=>thrust(.95,.8),700)}],[.7,()=>{thrust(.18,3);roll(4)}]],()=>{thrust(.06,3);setTimeout(()=>thrust(0,3),3000);landed()})}
@@ -2407,13 +2435,13 @@ let ab=0;$("abort").onclick=()=>{const F=S.fl;if(!F||F.phase!="air")return;if(!a
 const tgl=b=>{const v=b.getAttribute("aria-pressed")!="true";b.setAttribute("aria-pressed",v);return v};
 $("noise").onclick=e=>{audio();const v=tgl(e.currentTarget);thrust(v?.45:0,1.5,"cruise")};
 $("vol").oninput=e=>{VOL=e.target.value/100;audio();if(MS)ramp(MS.gain,VOL,.1);ls.set("ve.vol",VOL)};
-$("chime").onclick=e=>{tgl(e.currentTarget);audio()};$("voice").onclick=e=>{if(!tgl(e.currentTarget))try{speechSynthesis.cancel()}catch(x){}};
+$("chime").onclick=e=>{tgl(e.currentTarget);audio()};$("voice").onclick=e=>{audio();if(!tgl(e.currentTarget))stopVoice();vmsg("")};$("vtest").onclick=vtest;
 $("fs").onclick=async e=>{const b=e.currentTarget;try{if(document.fullscreenElement){await document.exitFullscreen();b.setAttribute("aria-pressed","false")}else{await document.documentElement.requestFullscreen();b.setAttribute("aria-pressed","true")}}catch(x){b.textContent="No disponible aquí"}};
 addEventListener("keydown",e=>{if(S.view=="flight"&&e.code=="Space"&&!/INPUT|BUTTON|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();$("hold").click()}});
 addEventListener("pointerdown",()=>{const fresh=!AC;audio();if(fresh&&S.view=="flight"&&S.fl&&S.fl.phase=="air"&&cabinOn())thrust(.45,3,"cruise")},{capture:true});
 // ---------- views & loop ----------
 let timer=null,prevTs=0,stampNew=0;
-function show(){clearInterval(timer);stopVoice();if((S.view=="pass"||S.view=="term")&&!S.pend)S.view="setup";if(S.view=="flight"&&!S.fl)S.view="setup";
+function show(){clearInterval(timer);stopVoice();vmsg("");$("vtMsg").hidden=true;setTimeout(vpre,700);if((S.view=="pass"||S.view=="term")&&!S.pend)S.view="setup";if(S.view=="flight"&&!S.fl)S.view="setup";
   for(const v of["Setup","Term","Pass","Flight"])$("v"+v).classList.toggle("on",S.view==v.toLowerCase());
   if(S.view!="term"&&S.view!="pass")termAmb(false);if(S.view=="term"){const g=document.querySelector(".tgate");g.classList.remove("boarding");$("tLab").textContent="Embarque en";$("tMsg").textContent="Busca un asiento cerca de la puerta. Te avisaremos por megafonía cuando empiece el embarque.";enterTerm()}
   if(S.view=="pass"){$("passBox").innerHTML=passHTML(S.pend);$("board").textContent=S.pend.again?"Pasar el control de embarque":"Ir a la puerta de embarque";audio();termAmb(true)}

@@ -22,7 +22,7 @@ La megafonía habla en el idioma del aeropuerto de salida y siempre también en 
 ## Archivos
 
 - `index.html`: la aplicación completa.
-- `voz_*.mp3` y `voz_*.json`: frases de megafonía de cada idioma. Cada `.json` indica en qué bytes del `.mp3` está cada frase, así la página solo decodifica lo que va a sonar.
+- `voces/{idioma}_{paquete}.json`: frases de megafonía. Cada paquete lleva pocas frases (mp3 en base64), así la página solo descarga las del vuelo elegido.
 - `tierra_dia.jpg`, `tierra_noche.jpg`, `nubes.jpg`, `agua.png`: texturas del mapa del vuelo.
 
 ## Créditos
